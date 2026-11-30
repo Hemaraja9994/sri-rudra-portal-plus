@@ -556,68 +556,133 @@
     return `${text.charAt(0).toUpperCase()}${text.slice(1)} only`;
   }
 
-  // The printed bill, laid out like the clinic's paper "Cash bill / invoice".
+  // The printed bill: one full A4 page laid out like the clinic's paper "Cash bill / invoice".
+  // The particulars table stretches to fill the page, so short and long bills look the same; the
+  // fonts are the portal's own Carlito (metric-compatible with Calibri), so every computer prints
+  // and saves to PDF identically.
   function billHtml(d) {
     const terms = String(d.terms || '').split('\n').map((t) => t.trim()).filter(Boolean);
     const intro = terms.length > 1 ? terms[0] : '';
     const points = terms.length > 1 ? terms.slice(1) : terms;
     const rs = (n) => Math.floor(n).toLocaleString('en-IN');
     const ps = (n) => String(Math.round((n - Math.floor(n)) * 100)).padStart(2, '0');
+    const money = (n) => Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const body = d.lines.map((l, i) => {
       const amt = l.qty * l.rate;
-      return `<tr><td class="c">${i + 1}</td><td>${esc(l.label)}</td><td class="c">${esc(l.qty)}</td><td class="r">${esc(l.rate.toLocaleString('en-IN', { maximumFractionDigits: 2 }))}</td><td class="r">${rs(amt)}</td><td class="c">${ps(amt)}</td></tr>`;
+      return `<tr class="item"><td class="c">${i + 1}</td><td>${esc(l.label)}</td><td class="c">${esc(l.qty)}</td><td class="r">${money(l.rate)}</td><td class="r">${rs(amt)}</td><td class="c">${ps(amt)}</td></tr>`;
     }).join('');
-    const filler = Math.max(0, 8 - d.lines.length);
-    return `<!doctype html><html><head><meta charset="utf-8"><title>Bill ${esc(d.no)}</title><style>
-      @page { size: A4; margin: 10mm 11mm 12mm; }
+    const o = location.origin;
+    // Long bills: tighter rows from 10 lines; past 14 lines (with terms) or 22 (without) the bill
+    // flows onto further pages, with normal page margins instead of the single-page frame.
+    const multi = d.lines.length > 22 || (d.lines.length > 14 && terms.length > 0);
+    const mode = multi ? 'dense multi' : d.lines.length > 9 ? 'dense' : '';
+    // "Sri Rudra Speech & Hearing Clinic" -> "SRI RUDRA" large, "SPEECH & HEARING CLINIC" beneath, as on the paper bill.
+    const titleHtml = (title) => {
+      const words = String(title || '').trim().split(/\s+/);
+      if (words.length > 3) return `<h1>${esc(words.slice(0, 2).join(' '))}</h1><div class="h2">${esc(words.slice(2).join(' '))}</div>`;
+      return `<h1 class="${String(title).length > 18 ? 'long' : ''}">${esc(title)}</h1>`;
+    };
+    const fileName = ['Bill', d.no, d.name].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]+/g, ' ').trim();
+    return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(fileName)}</title><style>
+      @font-face { font-family: 'Carlito'; src: url('${o}/__srr/fonts/Carlito-Regular.woff2') format('woff2'); font-weight: 400; }
+      @font-face { font-family: 'Carlito'; src: url('${o}/__srr/fonts/Carlito-Bold.woff2') format('woff2'); font-weight: 700; }
+      @page { size: A4 portrait; margin: ${multi ? '10mm 11mm 11mm' : '0'}; }
+      :root { --brand: #8a1f1f; --tint: #f8efef; --ink: #231616; --muted: #6b5a5a; }
       * { box-sizing: border-box; }
-      body { margin: 0; color: #2a1414; font-family: Carlito, Calibri, system-ui, sans-serif; font-size: 11pt; line-height: 1.3; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .sheet { border: 1.6px solid #8a2323; border-radius: 8px; padding: 10px 14px 12px; }
-      .top { position: relative; text-align: center; border-bottom: 1.4px solid #8a2323; padding-bottom: 8px; }
-      .gst { position: absolute; right: 0; top: 0; font-size: 8.5pt; font-weight: 700; color: #8a2323; }
-      .brand { display: inline-flex; align-items: center; gap: 12px; margin-top: 10px; }
-      .brand img { width: 66px; height: 66px; object-fit: contain; }
-      .brand h1 { margin: 0; font-size: 21pt; letter-spacing: .03em; color: #8a2323; text-transform: uppercase; line-height: 1.05; }
-      .addr { margin-top: 6px; font-size: 9.6pt; }
-      .ph { font-weight: 700; font-size: 9.8pt; }
-      .meta { display: flex; justify-content: space-between; align-items: center; margin: 10px 0 6px; }
-      .pill { background: #8a2323; color: #fff; font-weight: 700; padding: 3px 14px; border-radius: 5px; letter-spacing: .03em; }
-      .no b { font-size: 14pt; color: #1d3f8a; margin-left: 6px; }
-      .line { display: flex; gap: 8px; margin: 5px 0; } .line span { color: #555; white-space: nowrap; } .line i { flex: 1; font-style: normal; border-bottom: .8px dotted #8a2323; padding: 0 4px; font-weight: 700; }
-      table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-      th, td { border: 1px solid #8a2323; padding: 4px 6px; font-size: 10.5pt; vertical-align: top; }
-      thead th { font-size: 9.5pt; text-transform: uppercase; color: #8a2323; }
-      tbody td { border-top: 0; border-bottom: 0; height: 22px; }
+      html, body { margin: 0; padding: 0; background: #fff; }
+      body { color: var(--ink); font-family: Carlito, Calibri, 'Segoe UI', Arial, sans-serif; font-size: 10.5pt; line-height: 1.32;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .page { width: 210mm; height: 297mm; padding: 10mm 11mm 9mm; display: flex; flex-direction: column; overflow: hidden; }
+      .sheet { flex: 1; display: flex; flex-direction: column; border: .45mm solid var(--brand); border-radius: 2.5mm; padding: 5mm 6mm 4.5mm; min-height: 0; }
+
+      .head { display: grid; grid-template-columns: 24mm 1fr 24mm; align-items: center; gap: 3mm; }
+      .head img { width: 24mm; height: 24mm; object-fit: contain; }
+      .brand { text-align: center; }
+      .brand h1 { margin: 0; font-size: 25pt; line-height: 1; letter-spacing: .06em; color: var(--brand); text-transform: uppercase; font-weight: 700; white-space: nowrap; }
+      .brand h1.long { font-size: 18pt; letter-spacing: .03em; }
+      .brand .h2 { display: inline-block; margin-top: 1.2mm; padding: .6mm 3mm; border-top: .3mm solid var(--brand); border-bottom: .3mm solid var(--brand); font-size: 11.5pt; font-weight: 700; letter-spacing: .2em; color: var(--brand); text-transform: uppercase; }
+      .brand .svc { margin-top: 1.6mm; font-size: 8.4pt; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+      .brand .addr { margin-top: 1.6mm; font-size: 9.4pt; }
+      .brand .ph { margin-top: .6mm; font-size: 9.8pt; font-weight: 700; }
+      .gst { align-self: start; text-align: right; font-size: 8.4pt; font-weight: 700; color: var(--brand); line-height: 1.25; }
+      .gst span { display: block; font-size: 7.4pt; color: var(--muted); letter-spacing: .08em; }
+      .rule { border-top: .7mm solid var(--brand); border-bottom: .25mm solid var(--brand); height: 1.4mm; margin: 3mm 0 3.5mm; }
+
+      .meta { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 3mm; }
+      .meta .no { font-size: 10.5pt; color: var(--muted); }
+      .meta .no b { margin-left: 2mm; font-size: 15pt; color: #1b3d86; letter-spacing: .02em; }
+      .pill { background: var(--brand); color: #fff; font-weight: 700; font-size: 10.5pt; letter-spacing: .08em; padding: 1.4mm 6mm; border-radius: 1.6mm; }
+      .meta .date { text-align: right; color: var(--muted); }
+      .meta .date b { color: var(--ink); font-size: 11pt; margin-left: 1.5mm; }
+      .field { display: flex; align-items: baseline; gap: 2.5mm; margin: 1.6mm 0; font-size: 11pt; }
+      .field span { color: var(--muted); white-space: nowrap; min-width: 30mm; }
+      .field i { flex: 1; font-style: normal; font-weight: 700; border-bottom: .25mm dotted var(--brand); padding: 0 1.5mm .6mm; min-height: 6mm; }
+
+      .tablewrap { flex: 1 0 auto; display: flex; flex-direction: column; margin-top: 3mm; min-height: 40mm; }
+      table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
+      th, td { border-left: .3mm solid var(--brand); border-right: .3mm solid var(--brand); padding: 1.6mm 2.2mm; font-size: 10.5pt; vertical-align: top; }
+      thead th { background: var(--tint); border: .3mm solid var(--brand); color: var(--brand); font-size: 9pt; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; padding: 2mm 2mm; vertical-align: middle; }
+      tr.item td { height: 8mm; }
+      tr.fill td { height: auto; }
+      tfoot td, tfoot th { border: .3mm solid var(--brand); vertical-align: middle; padding: 2.2mm; }
+      tfoot .words { font-size: 10pt; } tfoot .words b { color: var(--muted); margin-right: 1mm; }
+      tfoot th { background: var(--tint); color: var(--brand); letter-spacing: .08em; font-size: 10pt; }
+      tfoot .amt { font-size: 12pt; font-weight: 700; }
       .c { text-align: center; } .r { text-align: right; white-space: nowrap; }
-      tfoot td, tfoot th { border-top: 1px solid #8a2323; }
-      .words { font-size: 10pt; } .words b { color: #555; }
-      .pay { margin: 6px 0 0; font-size: 9.8pt; color: #333; }
-      .terms { margin-top: 10px; border-top: 1px solid #8a2323; padding-top: 6px; font-size: 9pt; }
-      .terms p { margin: 0 0 4px; text-align: justify; } .terms ol { margin: 0; padding-left: 20px; } .terms li { margin: 1.5px 0; text-align: justify; }
-      .sign { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 34px; font-size: 10pt; }
-      .sign b { color: #8a2323; text-transform: uppercase; }
-      .sub { font-size: 8.8pt; color: #444; text-align: right; }
-      .foot { margin-top: 8px; font-size: 8.5pt; color: #555; text-align: center; }
-    </style></head><body><div class="sheet">
-      <div class="top">
-        ${d.gstin ? `<div class="gst">GSTIN : ${esc(d.gstin)}</div>` : ''}
-        <div class="brand"><img src="${location.origin}/__srr/logo.jpg" alt=""><h1>${esc(d.title)}</h1></div>
-        <div class="addr">${esc(d.address)}</div>
-        <div class="ph">${d.phone ? `Ph : ${esc(d.phone)}` : ''}${d.email ? ` · ${esc(d.email)}` : ''}</div>
+
+      .pay { margin: 2mm 0 0; font-size: 9.6pt; color: var(--muted); }
+      .pay b { color: var(--ink); }
+      .terms { margin-top: 3mm; padding-top: 2.4mm; border-top: .3mm solid var(--brand); font-size: 8.5pt; line-height: 1.3; }
+      .terms p { margin: 0 0 1.2mm; text-align: justify; }
+      .terms ol { margin: 0; padding-left: 5mm; }
+      .terms li { margin: .5mm 0; text-align: justify; padding-left: .5mm; }
+      .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 20mm; margin-top: 12mm; font-size: 10pt; }
+      .sign > div { border-top: .25mm solid #555; padding-top: 1.4mm; }
+      .sign .right { text-align: right; }
+      .sign b { color: var(--brand); text-transform: uppercase; letter-spacing: .02em; }
+      .sign .sub { display: block; margin-top: .6mm; font-size: 8.6pt; color: var(--muted); }
+      .foot { margin-top: 3mm; display: flex; justify-content: space-between; gap: 6mm; font-size: 7.8pt; color: var(--muted); }
+      body.dense tr.item td { height: 6.2mm; padding-top: 1mm; padding-bottom: 1mm; font-size: 9.8pt; }
+      body.dense .terms { font-size: 7.9pt; } body.dense .sign { margin-top: 8mm; } body.dense .head img { width: 20mm; height: 20mm; }
+      body.multi .page { width: auto; height: auto; min-height: 0; padding: 0; overflow: visible; }
+      body.multi .tablewrap { flex: none; min-height: 0; } body.multi table { height: auto; } body.multi tr.fill { display: none; }
+      body.multi .sheet { border: 0; padding: 0; }
+      body.multi tr { break-inside: avoid; } body.multi thead { display: table-header-group; }
+      body.multi .terms, body.multi .sign { break-inside: avoid; }
+      @media screen { body { background: #e9e4e4; } .page { margin: 8mm auto; background: #fff; box-shadow: 0 2mm 8mm rgba(0,0,0,.18); } }
+    </style></head><body class="${mode}"><div class="page"><div class="sheet">
+      <header class="head">
+        <img src="${o}/__srr/logo.jpg" alt="">
+        <div class="brand">
+          ${titleHtml(d.title)}
+          <div class="svc">Audiology · Hearing Aids · Speech-Language Pathology</div>
+          ${d.address ? `<div class="addr">${esc(d.address)}</div>` : ''}
+          ${d.phone || d.email ? `<div class="ph">${d.phone ? `Ph : ${esc(d.phone)}` : ''}${d.phone && d.email ? ' · ' : ''}${esc(d.email)}</div>` : ''}
+        </div>
+        <div class="gst">${d.gstin ? `<span>GSTIN</span>${esc(d.gstin)}` : ''}</div>
+      </header>
+      <div class="rule"></div>
+      <div class="meta">
+        <div class="no">Sl. No.<b>${esc(d.no)}</b></div>
+        <div class="pill">CASH BILL / INVOICE</div>
+        <div class="date">Date :<b>${esc(dmy(d.date))}</b></div>
       </div>
-      <div class="meta"><div class="no">Sl. No.<b>${esc(d.no)}</b></div><div class="pill">CASH BILL / INVOICE</div><div>Date : <b>${esc(dmy(d.date))}</b></div></div>
-      <div class="line"><span>Name :</span><i>${esc(d.name)}</i></div>
-      ${d.referred ? `<div class="line"><span>Referred by Dr. :</span><i>${esc(d.referred)}</i></div>` : ''}
-      <table>
-        <thead><tr><th style="width:7%">Sl. No.</th><th>Particulars</th><th style="width:8%">Qty.</th><th style="width:13%">Rate</th><th style="width:14%">Amount Rs.</th><th style="width:6%">Ps.</th></tr></thead>
-        <tbody>${body}${'<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(filler)}</tbody>
-        <tfoot><tr><td colspan="3" class="words"><b>Rupees in words :</b> ${esc(inWords(d.total))}</td><th>TOTAL</th><td class="r"><b>${rs(d.total)}</b></td><td class="c"><b>${ps(d.total)}</b></td></tr></tfoot>
-      </table>
-      ${d.method || d.reference ? `<p class="pay">Paid by ${esc(d.method)}${d.reference ? ` · Ref. ${esc(d.reference)}` : ''}</p>` : ''}
+      <div class="field"><span>Name</span><i>${esc(d.name)}</i></div>
+      ${d.referred ? `<div class="field"><span>Referred by Dr.</span><i>${esc(d.referred)}</i></div>` : ''}
+      <div class="tablewrap"><table>
+        <colgroup><col style="width:11mm"><col><col style="width:14mm"><col style="width:25mm"><col style="width:26mm"><col style="width:12mm"></colgroup>
+        <thead><tr><th>Sl.</th><th>Particulars</th><th>Qty.</th><th>Rate</th><th>Amount Rs.</th><th>Ps.</th></tr></thead>
+        <tbody>${body}<tr class="fill"><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody>
+        <tfoot><tr><td colspan="3" class="words"><b>Rupees in words :</b>${esc(inWords(d.total))}</td><th>TOTAL</th><td class="r amt">${rs(d.total)}</td><td class="c amt">${ps(d.total)}</td></tr></tfoot>
+      </table></div>
+      ${d.method || d.reference ? `<p class="pay">Paid by <b>${esc(d.method)}</b>${d.reference ? ` · Ref. <b>${esc(d.reference)}</b>` : ''}</p>` : ''}
       ${terms.length ? `<div class="terms">${intro ? `<p>${esc(intro)}</p>` : ''}<ol>${points.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>` : ''}
-      <div class="sign"><div>Customer's Signature</div><div>For <b>${esc(d.title)}</b>${d.clinician ? `<div class="sub">${esc(d.clinician)}${d.reg_no ? ` · ${esc(d.reg_no)}` : ''}</div>` : ''}</div></div>
-      ${d.footer ? `<div class="foot">${esc(d.footer)}</div>` : ''}
-    </div></body></html>`;
+      <div class="sign">
+        <div>Customer's Signature</div>
+        <div class="right">For <b>${esc(d.title)}</b>${d.clinician ? `<span class="sub">${esc(d.clinician)}${d.reg_no ? ` · ${esc(d.reg_no)}` : ''}</span>` : '<span class="sub">Authorised signatory</span>'}</div>
+      </div>
+      <div class="foot"><span>${esc(d.footer || 'Thank you. This is a computer-generated bill.')}</span><span>Bill No. ${esc(d.no)} · ${esc(dmy(d.date))}</span></div>
+    </div></div></body></html>`;
   }
 
   // ---------- the referral slip ----------
@@ -700,8 +765,12 @@
         try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch {}
         setTimeout(() => { frame.remove(); resolve(); }, 500);
       };
+      // Print once the logo and the fonts are in, so the page and the PDF look the same every time.
       const img = doc.querySelector('img');
-      if (img && !img.complete) { img.onload = go; img.onerror = go; setTimeout(go, 2500); } else setTimeout(go, 50);
+      const imgReady = !img || img.complete ? Promise.resolve() : new Promise((ok) => { img.onload = ok; img.onerror = ok; });
+      const fontsReady = doc.fonts && doc.fonts.ready ? doc.fonts.ready.catch(() => {}) : Promise.resolve();
+      Promise.all([imgReady, fontsReady]).then(() => setTimeout(go, 80));
+      setTimeout(go, 3000);
     });
   }
 
