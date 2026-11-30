@@ -318,11 +318,22 @@
 
 /* ---- "Record tests & items" panel on the Collections page (collections.js) ---- */
 @media screen {
-  .srr-pick-open { margin-left: 10px; }
+  .srr-pick-bar { display: inline-flex; gap: 8px; margin-left: 10px; flex-wrap: wrap; vertical-align: middle; }
+  .srr-pick-bar .srr-btn { text-decoration: none; }
+  .srr-pick-bar .srr-pick-open { font-weight: 800; box-shadow: 0 6px 16px -8px rgba(244, 107, 32, .9); }
+  .srr-pick__opts { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .srr-seg { display: inline-flex; padding: 2px; border: 1px solid var(--srr-line); border-radius: 9px; background: #fff; }
+  .srr-seg button { border: 0; background: transparent; padding: 4px 8px; border-radius: 7px; font: inherit; font-size: 13px; font-weight: 700; color: var(--srr-muted); cursor: pointer; }
+  .srr-seg button.is-on { background: var(--srr-navy); color: #fff; }
+  .srr-pick__row:not(.is-on) .srr-seg { visibility: hidden; }
+  .srr-pick__row.is-rec { background: #f1f5fa; border-color: #c9d6e4; }
+  .srr-pick__row.is-rec .srr-pick__amt { opacity: .4; }
+  .srr-pick__alt { margin: 12px 0 0; font-size: 14px; color: var(--srr-muted); }
+  .srr-linkbtn { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--srr-navy); text-decoration: underline; cursor: pointer; }
   html.srr-pick-lock { overflow: hidden; }
   .srr-pick { position: fixed; inset: 0; z-index: 2147482000; display: flex; align-items: center; justify-content: center; padding: 16px; font-family: var(--sans, Carlito, Calibri, sans-serif); }
   .srr-pick__scrim { position: absolute; inset: 0; background: rgba(15, 39, 64, .55); }
-  .srr-pick__card { position: relative; display: flex; flex-direction: column; width: min(760px, 100%); max-height: calc(100vh - 32px); background: #fff; color: var(--srr-ink); border-radius: 18px; box-shadow: 0 24px 60px rgba(15, 39, 64, .35); overflow: hidden; }
+  .srr-pick__card { position: relative; display: flex; flex-direction: column; width: min(880px, 100%); max-height: calc(100vh - 32px); background: #fff; color: var(--srr-ink); border-radius: 18px; box-shadow: 0 24px 60px rgba(15, 39, 64, .35); overflow: hidden; }
   .srr-pick__head { display: flex; justify-content: space-between; gap: 16px; padding: 20px 22px 14px; border-bottom: 1px solid var(--srr-line); }
   .srr-pick__head h2 { margin: 0 0 4px; font-size: 22px; color: var(--srr-navy); }
   .srr-pick__head p { margin: 0; color: var(--srr-muted); font-size: 15px; }
@@ -335,7 +346,7 @@
   .srr-chip { padding: 7px 13px; border-radius: 999px; border: 1.5px solid var(--srr-line); background: var(--srr-canvas); color: var(--srr-navy); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .srr-chip:hover { border-color: var(--srr-navy); }
   .srr-chip.is-on { background: var(--srr-navy); border-color: var(--srr-navy); color: #fff; }
-  .srr-pick__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 6px 14px; }
+  .srr-pick__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 6px 14px; }
   .srr-pick__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 10px; border: 1px solid transparent; }
   .srr-pick__row.is-on { background: #fff6f0; border-color: #f9c6a6; }
   .srr-pick__row label { display: flex; align-items: center; gap: 9px; font-size: 15.5px; cursor: pointer; min-width: 0; }
@@ -363,6 +374,6 @@
     .srr-pick__card { max-height: 94vh; border-radius: 18px 18px 0 0; }
     .srr-pick__list { grid-template-columns: 1fr; }
     .srr-pick__amt input { width: 92px; }
-    .srr-pick-open { margin: 8px 0 0; }
+    .srr-pick-bar { margin: 8px 0 0; }
   }
 }

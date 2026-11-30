@@ -80,6 +80,12 @@ rename an id already in use (a label may change, as "Implant Dry Bricks" became 
 Kit" on 30 Nov 2026, with the id kept); if the portal is redeployed with a different built-in list,
 the swap simply does not happen.
 
+**Record collection** (30 Nov 2026): the portal's own "Record collection" button and the orange
+"✓ Tick tests & items" button now both open the tick list; each line is **Done** (paid, saved as a
+collection) or **Recommended** (only printed); patient name and referring doctor go into Notes; "Record &
+print slip" / "Print slip" print the referral slip from a hidden frame. "Single entry form" in the panel
+opens the portal's original form. A "Price list" button sits next to it and in the sidebar.
+
 **Record tests & items** (button next to "Record collection", `static/__srr/collections.js`): staff
 tick the tests and items paid for, or tap a combination (PTA & Impedance, PTA & Tinnitus Evaluation,
 Impedance & Tinnitus Evaluation, BERA & OAE, BERA, OAE & Impedance, PTA, Impedance, OAE & BERA),

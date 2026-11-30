@@ -18,7 +18,7 @@ const PORTAL_NAV = [
   { section: 'Clinical', clinical: true },
   { to: '/clinical/audiology', label: 'Audiology', clinical: 'audiology' },
   { to: '/clinical/slp', label: 'Speech-Language Pathology', clinical: 'slp' },
-  { to: '/clinical/prices', label: 'Price list', clinical: 'prices', adminOnly: true },
+  { to: '/clinical/prices', label: 'Price list', clinical: 'prices' },
   { to: '/clinical/master', label: 'Master control', clinical: 'master', adminOnly: true },
   { section: 'Setup', adminOnly: true },
   { to: '/clinics', label: 'Clinics', adminOnly: true },
