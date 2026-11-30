@@ -14,9 +14,11 @@ import {
 } from '../../shared/clinical.js';
 import { templatesFor } from '../../shared/reports.js';
 import { PER_WEEK, defaultPlanTitle, scheduleLine } from '../../shared/plans.js';
+import { SERVICE_KIND, SERVICE_KIND_LABEL } from '../../shared/services.js';
 import { api, fileUrl, linkTo, navigate, uploadFile } from './api.js';
 import PatientForm from './PatientForm.jsx';
 import { readForAi } from './readfile.js';
+import { ServicesCard, ServicesEntryBody, ServicesSlip } from './Services.jsx';
 import { AsyncButton, Field, Icon, Input, Modal, Notice, PriorityTag, ReviewText, Select, TextArea, whatsappHref } from './ui.jsx';
 
 const REVIEW_PICKS = [['1 week', 7], ['2 weeks', 14], ['1 month', 30], ['3 months', 91]];
@@ -28,6 +30,16 @@ export default function PatientPage({ divisionId, id, session }) {
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [slip, setSlip] = useState(null); // the referral slip being printed
+
+  // Print once the slip is on the page, then take it away again.
+  useEffect(() => {
+    if (!slip) return undefined;
+    const done = () => setSlip(null);
+    window.addEventListener('afterprint', done, { once: true });
+    const t = setTimeout(() => window.print(), 60);
+    return () => { clearTimeout(t); window.removeEventListener('afterprint', done); };
+  }, [slip]);
 
   const load = () => api(`/patients/${id}`).then(setData).catch((e) => setError(e.message));
   useEffect(() => { load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -123,6 +135,7 @@ export default function PatientPage({ divisionId, id, session }) {
       <div className="clin-cols">
         <div className="clin-col-main">
           <ReportsPlans patient={p} reports={reports} plans={plans} documentsReady={documentsReady} today={today} onChange={load} />
+          <ServicesCard patient={p} today={today} onSaved={load} onPrint={setSlip} />
           <AddEntry patient={p} today={today} onSaved={load} />
           <section className="card clin-timeline">
             <h3>Sessions, tests and notes</h3>
@@ -132,11 +145,15 @@ export default function PatientPage({ divisionId, id, session }) {
                   <li key={e.id} className={`clin-entry clin-entry--${e.kind}`}>
                     <div className="clin-entry__when">
                       <b>{prettyDate(e.entry_date, e.entry_date.slice(0, 4) !== today.slice(0, 4))}</b>
-                      <span>{e.kind === 'stage' ? 'Care stage' : labelOf(ENTRY_KINDS, e.kind)}</span>
+                      <span>{e.kind === 'stage' ? 'Care stage' : e.kind === SERVICE_KIND ? SERVICE_KIND_LABEL : labelOf(ENTRY_KINDS, e.kind)}</span>
                     </div>
                     <div className="clin-entry__body">
-                      {e.title && <p className="clin-entry__title">{e.title}</p>}
-                      {e.body && <p className="clin-entry__text">{e.body}</p>}
+                      {e.kind === SERVICE_KIND ? <ServicesEntryBody entry={e} onPrint={setSlip} /> : (
+                        <>
+                          {e.title && <p className="clin-entry__title">{e.title}</p>}
+                          {e.body && <p className="clin-entry__text">{e.body}</p>}
+                        </>
+                      )}
                       <small>{e.created_by_name || 'Staff'}</small>
                     </div>
                     {e.kind !== 'stage' && (session.user.canManageUsers || e.created_by === session.user.id) && (
@@ -205,6 +222,7 @@ export default function PatientPage({ divisionId, id, session }) {
         </aside>
       </div>
 
+      {slip && <ServicesSlip slip={slip} patient={p} today={today} />}
       {editing && <PatientForm divisionId={p.division} session={session} patient={p} onClose={(changed) => { setEditing(false); if (changed) load(); }} />}
     </>
   );

@@ -6,6 +6,7 @@ import DivisionPage from './DivisionPage.jsx';
 import MasterControl from './MasterControl.jsx';
 import PatientPage from './PatientPage.jsx';
 import PlanEditor from './PlanEditor.jsx';
+import PricesPage from './PricesPage.jsx';
 import ReportEditor from './ReportEditor.jsx';
 import Shell from './Shell.jsx';
 
@@ -46,6 +47,8 @@ export default function App() {
     page = <PlanEditor key={path} divisionId={m[1]} id={m[3]} session={session} />;
   } else if ((m = path.match(/^\/clinical\/(audiology|slp)\/patients\/(\d+)\/?$/))) {
     page = <PatientPage key={path} divisionId={m[1]} id={m[2]} session={session} />;
+  } else if (path.match(/^\/clinical\/prices\/?$/)) {
+    page = <PricesPage key="prices" session={session} />;
   } else if (path.match(/^\/clinical\/master\/?$/)) {
     page = <MasterControl key="master" session={session} />;
   } else if ((m = path.match(/^\/clinical\/(audiology|slp)\/?$/))) {
@@ -55,7 +58,7 @@ export default function App() {
     page = <DivisionPage key="audiology" divisionId="audiology" session={session} />;
   }
   const divisionId = (path.match(/^\/clinical\/(audiology|slp)/) || [])[1] || 'audiology';
-  document.title = path.includes('/master') ? 'Master control · Sri Rudra Admin Portal' : `${DIVISIONS[divisionId].label} · Sri Rudra Admin Portal`;
+  document.title = path.includes('/prices') ? 'Price list · Sri Rudra Admin Portal' : path.includes('/master') ? 'Master control · Sri Rudra Admin Portal' : `${DIVISIONS[divisionId].label} · Sri Rudra Admin Portal`;
 
   return <Shell session={session} divisionId={divisionId}>{page}</Shell>;
 }

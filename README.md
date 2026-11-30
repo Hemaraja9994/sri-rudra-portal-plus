@@ -87,6 +87,17 @@ type each amount and save. Each ticked line is saved as its own collection throu
 `POST /api/collections`, so per-test totals stay correct; the combination name goes into Notes. The
 groups and combinations are `GROUPS` and `COMBINATIONS` in `worker/categories.js`.
 
+## Tests & services, referral slip and price list (30 Nov 2026)
+
+- **Tests & services** (patient page, `clinical/src/Services.jsx`): tick tests and items as on the paper
+  referral slip, mark each *Recommended* or *Done*, with its price. Saved as one timeline entry of kind
+  `services` in `clin_entries` (JSON body, `shared/services.js`) — no new table.
+- **Print slip**: "Save & print slip", or "Print slip" on a saved entry. Hearing tests and Speech show
+  every box (ticked or not, like the paper slip); hearing aid and implant items show only what was ticked.
+- **Price list** (`/clinical/prices`, owner/admin): one price per item for every centre, kept in Workers
+  KV (`FILES`, key `config/prices`) — no database step. The Collections panel and the checklist fill
+  amounts from it; staff can change an amount for one patient.
+
 ## Where each version lives (checked 30 Nov 2026)
 
 | Code | Source of truth | Deployed from |

@@ -16,6 +16,7 @@ import {
   stageNote,
   summarize,
 } from '../shared/clinical.js';
+import { PRICES_KEY, normalizePrices, normalizeServices } from '../shared/services.js';
 import { AI_ROUTES } from './ai.js';
 import { HttpError, audit as auditLog, check, clinicScope, json, loadPatient, nowSql, readJson } from './common.js';
 import { DOCUMENT_ROUTES, documentLists, removePatientDocuments } from './documents.js';
@@ -240,6 +241,45 @@ async function deleteEntry(ctx, id) {
   return json({ ok: true });
 }
 
+// ---------- tests & services and the price list ----------
+
+// A "Tests & services" checklist (like the paper referral slip): one timeline entry of kind 'services'.
+async function addServices(ctx, id) {
+  const patient = await loadPatient(ctx, id);
+  const body = await readJson(ctx.request);
+  const e = check(normalizeServices, body);
+  await ctx.db.batch([
+    ctx.db.prepare('INSERT INTO clin_entries (patient_id, kind, title, body, entry_date, created_by, created_by_name) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(patient.id, e.kind, e.title, e.body, e.entry_date, ctx.user.id ?? null, ctx.user.full_name ?? null),
+    ctx.db.prepare("UPDATE clin_patients SET updated_at = datetime('now') WHERE id = ?").bind(patient.id),
+  ]);
+  await audit(ctx, 'clinical.services.create', patient.id, null);
+  return json({ ok: true }, 201);
+}
+
+// One price list for every centre, kept in Workers KV (no database change). Anyone signed in can read
+// it (the Collections panel and the checklist fill amounts from it); only the owner or an admin edits.
+async function readPrices(env) {
+  if (!env.FILES) return { prices: {} };
+  const stored = await env.FILES.get(PRICES_KEY, { type: 'json' }).catch(() => null);
+  return stored && typeof stored === 'object' ? { prices: stored.prices || {}, updated_at: stored.updated_at || null, updated_by_name: stored.updated_by_name || null } : { prices: {} };
+}
+
+async function getPrices(ctx) {
+  return json(await readPrices(ctx.env));
+}
+
+async function putPrices(ctx) {
+  if (!ctx.user.canManageUsers) throw new HttpError(403, 'Only the clinic owner or an admin can change prices.');
+  if (!ctx.env.FILES) throw new HttpError(503, 'Storage for the price list is not switched on yet.');
+  const body = await readJson(ctx.request);
+  const { prices } = check(normalizePrices, body);
+  const value = { prices, updated_at: nowSql(), updated_by: ctx.user.id ?? null, updated_by_name: ctx.user.full_name ?? null };
+  await ctx.env.FILES.put(PRICES_KEY, JSON.stringify(value));
+  await auditLog(ctx, 'clinical.prices.update', 'prices', null, { items: Object.keys(prices).length });
+  return json({ ok: true, ...value });
+}
+
 // ---------- routing ----------
 
 const ROUTES = [
@@ -252,6 +292,9 @@ const ROUTES = [
   ['DELETE', /^\/patients\/(\d+)$/, deletePatient],
   ['POST', /^\/patients\/(\d+)\/entries$/, addEntry],
   ['DELETE', /^\/entries\/(\d+)$/, deleteEntry],
+  ['POST', /^\/patients\/(\d+)\/services$/, addServices],
+  ['GET', /^\/prices$/, getPrices],
+  ['PUT', /^\/prices$/, putPrices],
   ...DOCUMENT_ROUTES,
   ...AI_ROUTES,
 ];

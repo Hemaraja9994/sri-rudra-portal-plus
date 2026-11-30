@@ -5,7 +5,9 @@
 // collection entry through the portal's own API (POST /api/collections, the same call the portal's
 // "Record collection" form makes), so the portal checks sign-in and permissions as usual and
 // per-test totals in reports stay correct. The categories and combinations come from
-// worker/categories.js (window.__srrPicker).
+// worker/categories.js (window.__srrPicker). Amounts are filled from the clinic's price list
+// (/clinical/api/prices, one list for every centre, set on /clinical/prices); without a price the
+// last amount used on this device is offered. Staff can always change an amount.
 (() => {
   const cfg = window.__srrPicker;
   if (!cfg || !cfg.groups) return;
@@ -71,7 +73,7 @@
         <header class="srr-pick__head">
           <div>
             <h2 id="srr-pick-title">Record tests &amp; items</h2>
-            <p>Tick what the patient paid for. Each one is saved as its own entry with its own amount.</p>
+            <p>Tick what the patient paid for. Each one is saved as its own entry with its own amount. <a class="srr-pick__prices" href="/clinical/prices" hidden>Set prices</a></p>
           </div>
           <button type="button" class="srr-pick__x" data-close aria-label="Close">\u00D7</button>
         </header>
@@ -128,6 +130,22 @@
 
     const rowOf = (id) => wrap.querySelector(`[data-row="${CSS.escape(id)}"]`);
 
+    // The clinic's price list (rupees text by id). Filled in when it arrives.
+    let prices = {};
+    const suggested = (id) => (prices[id] != null ? prices[id] : remembered[id]);
+    fetch('/clinical/api/prices', { credentials: 'include', headers: { accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || !d.prices) return;
+        prices = Object.fromEntries(Object.entries(d.prices).filter(([, p]) => Number.isInteger(p)).map(([id, p]) => [id, String(p / 100)]));
+        for (const id of state.picked.keys()) {
+          const amt = rowOf(id).querySelector('input[type=number]');
+          if (!amt.value && prices[id] != null) amt.value = prices[id];
+        }
+        refresh();
+      })
+      .catch(() => {});
+
     function setPicked(id, on) {
       const row = rowOf(id);
       if (!row) return;
@@ -137,7 +155,7 @@
       amt.disabled = !on;
       row.classList.toggle('is-on', on);
       if (on) {
-        if (!amt.value && remembered[id] != null) amt.value = remembered[id];
+        if (!amt.value && suggested(id) != null) amt.value = suggested(id);
         state.picked.set(id, amt.value);
       } else {
         state.picked.delete(id);
@@ -187,6 +205,7 @@
     wrap.querySelectorAll('input[type=number]').forEach((i) => i.addEventListener('input', refresh));
 
     getSession().then((s) => {
+      if (s.user && s.user.canManageUsers) wrap.querySelector('.srr-pick__prices').hidden = false;
       const clinics = s.clinics || [];
       form.clinic.innerHTML = (clinics.length === 1 ? '' : '<option value="">Choose clinic</option>')
         + clinics.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');

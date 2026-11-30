@@ -422,3 +422,48 @@
   .rsheet__keyrow .clin-symkey { margin: 3px auto 2px; font-size: 7.6pt; color: #444; }
   .rsheet__keyrow .clin-symkey svg { width: 17px; height: 15px; }
 }
+
+/* Tests & services checklist (patient page), price list page and the printed referral slip */
+.clin-svc-card .muted { margin: 0; font-size: 14px; }
+.clin-svc section { margin: 14px 0 6px; }
+.clin-svc h4 { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--srr-navy-2); }
+.clin-svc__combos { display: flex; flex-wrap: wrap; gap: 6px; }
+.clin-chip { border: 1px solid var(--srr-line); background: #fff; color: var(--srr-navy); padding: 7px 12px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.clin-chip:hover { border-color: var(--srr-navy); }
+.clin-chip.is-on { background: var(--srr-navy); border-color: var(--srr-navy); color: #fff; }
+.clin-svc__list { display: grid; grid-template-columns: 1fr; border: 1px solid var(--srr-line); border-radius: 12px; overflow: hidden; background: #fff; }
+.clin-svc__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 7px 12px; border-top: 1px solid var(--srr-line); min-height: 44px; }
+.clin-svc__row:first-child { border-top: 0; }
+.clin-svc__row.is-on { background: var(--srr-soft); }
+.clin-svc__tick { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--srr-ink, #1b2a3a); flex: 1; min-width: 180px; }
+.clin-svc__tick input { width: 19px; height: 19px; accent-color: var(--srr-navy); flex-shrink: 0; }
+.clin-svc__opts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.clin-svc__opts .clin-seg { margin-left: 0; width: auto; padding: 3px; border-radius: 10px; background: #fff; border: 1px solid var(--srr-line); }
+.clin-svc__opts .clin-seg button { padding: 5px 10px; font-size: 13px; border-radius: 7px; }
+.clin-svc__amt { display: inline-flex; align-items: center; gap: 4px; color: var(--srr-muted); font-weight: 700; }
+.clin-svc__amt input { width: 104px; padding: 7px 9px; border: 1px solid var(--srr-line); border-radius: 8px; font: inherit; font-size: 14.5px; text-align: right; background: #fff; color: inherit; }
+.clin-svc__amt input:disabled { background: transparent; }
+.clin-svc__total { align-self: center; color: var(--srr-muted); font-size: 14px; }
+.clin-svc__total b { color: var(--srr-navy); font-size: 16px; }
+.clin-svc__saved { list-style: none; margin: 2px 0 6px; padding: 0; display: grid; gap: 4px; }
+.clin-svc__saved li { display: flex; align-items: center; gap: 8px; font-size: 14.5px; }
+.clin-svc__saved .num { margin-left: auto; }
+.clin-svc__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 4px 0; font-size: 13.5px; color: var(--srr-muted); }
+.clin-svc__meta .btn { margin-left: auto; }
+.clin-prices { display: grid; gap: 14px; }
+.clin-prices__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 18px; }
+.clin-prices__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--srr-line); font-size: 15px; font-weight: 600; }
+.clin-prices__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 680px) { .clin-svc__amt input { width: 88px; } .clin-svc__meta .btn { margin-left: 0; } }
+
+@media print {
+  .rsheet--slip .rsheet__case th { width: 24%; }
+  .rsheet--slip .rsheet__case td { border-bottom: .6px dotted #bbb; font-size: 11pt; }
+  .rsheet--slip .rsheet__title { margin-top: 10px; }
+  .slip__list { list-style: none; margin: 2px 0 4px; padding: 0; columns: 2; column-gap: 10mm; }
+  .slip__list li { display: flex; align-items: center; gap: 8px; padding: 2.5px 0; font-size: 11pt; break-inside: avoid; }
+  .slip__list li.is-on { font-weight: 700; }
+  .slip__box { width: 13px; height: 13px; border: 1.2px solid var(--brand); border-radius: 2px; display: inline-grid; place-items: center; font-size: 10pt; line-height: 1; color: var(--brand); flex-shrink: 0; }
+  .slip__done { font-size: 8pt; font-weight: 400; color: #666; text-transform: uppercase; letter-spacing: .06em; }
+  .slip__appt { margin: 14px 0 0; padding: 6px 10px; border: 1.2px solid var(--brand); border-radius: 6px; text-align: center; font-weight: 700; font-size: 10.5pt; color: var(--brand); }
+}

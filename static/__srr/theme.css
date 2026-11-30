@@ -326,6 +326,7 @@
   .srr-pick__head { display: flex; justify-content: space-between; gap: 16px; padding: 20px 22px 14px; border-bottom: 1px solid var(--srr-line); }
   .srr-pick__head h2 { margin: 0 0 4px; font-size: 22px; color: var(--srr-navy); }
   .srr-pick__head p { margin: 0; color: var(--srr-muted); font-size: 15px; }
+  .srr-pick__prices { color: var(--srr-navy); font-weight: 700; text-decoration: underline; white-space: nowrap; }
   .srr-pick__x { flex: none; width: 36px; height: 36px; border: 0; border-radius: 10px; background: var(--srr-soft); color: var(--srr-navy); font-size: 24px; line-height: 1; cursor: pointer; }
   .srr-pick__body { overflow: auto; padding: 6px 22px 18px; }
   .srr-pick__body section { margin-top: 16px; }
