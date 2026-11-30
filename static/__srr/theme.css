@@ -325,7 +325,7 @@
   .srr-seg { display: inline-flex; padding: 2px; border: 1px solid var(--srr-line); border-radius: 9px; background: #fff; }
   .srr-seg button { border: 0; background: transparent; padding: 4px 8px; border-radius: 7px; font: inherit; font-size: 13px; font-weight: 700; color: var(--srr-muted); cursor: pointer; }
   .srr-seg button.is-on { background: var(--srr-navy); color: #fff; }
-  .srr-pick__row:not(.is-on) .srr-seg { visibility: hidden; }
+  .srr-pick__row:not(.is-on) .srr-seg { display: none; }
   .srr-pick__row.is-rec { background: #f1f5fa; border-color: #c9d6e4; }
   .srr-pick__row.is-rec .srr-pick__amt { opacity: .4; }
   .srr-pick__alt { margin: 12px 0 0; font-size: 14px; color: var(--srr-muted); }
