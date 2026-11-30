@@ -1,8 +1,11 @@
 // Passing requests on to the admin portal, and adding the theme to its HTML pages.
 
-import { patchCategories } from './categories.js';
+import { patchCategories, pickerConfig } from './categories.js';
 
-const THEME_VERSION = '2026-11-13c';
+const THEME_VERSION = '2026-11-30a';
+
+// Categories and combinations for the Collections page panel, safe to place inside <script>.
+const PICKER_JSON = JSON.stringify(pickerConfig()).replace(/</g, '\\u003c');
 
 // Added to the <head> of every portal page: the app manifest and icons (so it can be installed),
 // a one-line catcher for the browser's install offer, then the theme and the two small scripts.
@@ -17,6 +20,8 @@ const HEAD_TAGS = [
   `<link rel="stylesheet" href="/__srr/theme.css?v=${THEME_VERSION}">`,
   `<script src="/__srr/install.js?v=${THEME_VERSION}" defer></script>`,
   `<script src="/__srr/overlay.js?v=${THEME_VERSION}" defer></script>`,
+  `<script>window.__srrPicker=${PICKER_JSON};</script>`,
+  `<script src="/__srr/collections.js?v=${THEME_VERSION}" defer></script>`,
 ].join('');
 
 export async function proxyToPortal(request, env, url) {

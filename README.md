@@ -76,8 +76,32 @@ never stored on the device. To switch it off for everyone, follow the comment at
 
 The portal's Collections page has its category list built in. The Worker swaps it for the list in
 `worker/categories.js` as the page passes through (one entry per test or item). Never remove or
-rename an id already in use; if the portal is redeployed with a different built-in list, the swap
-simply does not happen.
+rename an id already in use (a label may change, as "Implant Dry Bricks" became "Implant Dry Aid
+Kit" on 30 Nov 2026, with the id kept); if the portal is redeployed with a different built-in list,
+the swap simply does not happen.
+
+**Record tests & items** (button next to "Record collection", `static/__srr/collections.js`): staff
+tick the tests and items paid for, or tap a combination (PTA & Impedance, PTA & Tinnitus Evaluation,
+Impedance & Tinnitus Evaluation, BERA & OAE, BERA, OAE & Impedance, PTA, Impedance, OAE & BERA),
+type each amount and save. Each ticked line is saved as its own collection through the portal's own
+`POST /api/collections`, so per-test totals stay correct; the combination name goes into Notes. The
+groups and combinations are `GROUPS` and `COMBINATIONS` in `worker/categories.js`.
+
+## Where each version lives (checked 30 Nov 2026)
+
+| Code | Source of truth | Deployed from |
+|---|---|---|
+| This Worker (new look, clinical pages, categories, Record tests & items) | this repo, `main` | this repo, `main` (Workers Builds) |
+| Public website + its staff area (`/admin/`) | `Clinic_Web`, branch `live` | `sri-rudra-admin`, branch `live`, folder `website/` |
+| Daily staff portal itself (Pages project `sri-rudra-portal`) | **only on the clinic laptop** — not in GitHub | uploaded by hand from the laptop |
+
+- `sri-rudra-admin` `main` holds an older partial copy of the portal and is connected to the
+  portal's Pages project: do not push to it.
+- On 30 Nov 2026 the deployed website (`sri-rudra-admin` `live`) was ahead of `Clinic_Web` `live`
+  (tympanogram axes, per-test bill/report selection from the `cursor/impedance-axes-test-selection-3460`
+  branch). Bring `Clinic_Web` `live` up to it before changing the website again.
+- To get the portal's own source into GitHub, push its folder from the clinic laptop into
+  `sri-rudra-admin` as `admin/` (on a new branch, not `main`).
 
 ## Reports, therapy plans and AI records
 

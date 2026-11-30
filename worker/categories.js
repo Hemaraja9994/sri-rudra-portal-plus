@@ -3,7 +3,8 @@
 // The portal's source code is not available, so its category list is built into the page it sends.
 // The Worker swaps that built-in list for this one as the page passes through (see proxy.js).
 // Each test or item is its own category: several services paid together are recorded as separate
-// entries, one per service, each with its own amount.
+// entries, one per service, each with its own amount. The "Record tests & items" panel
+// (static/__srr/collections.js) records several at once and offers the combinations below.
 //
 // Rules for changing this list:
 // - Never remove or rename an id that is already in use: past entries are stored with that id.
@@ -39,17 +40,54 @@ export const CATEGORIES = [
   // Cochlear implant
   ['mapping', 'Mapping'],
   ['implant_processor', 'Implant Processor'],
+  ['implant_headpiece_coil', 'Implant Headpiece/Coil'],
+  ['implant_magnet', 'Implant Magnet'],
   ['implant_batteries', 'Implant Batteries'],
   ['implant_ear_hook', 'Implant Ear Hook'],
   ['implant_cable_wire', 'Implant Cable Wire'],
   ['implant_frame', 'Implant Frame'],
-  ['implant_dry_bricks', 'Implant Dry Bricks'],
+  ['implant_microphone_covers', 'Implant Microphone Covers'],
+  // id kept from the first list (past entries use it); shown as "Implant Dry Aid Kit" since 30 Nov 2026
+  ['implant_dry_bricks', 'Implant Dry Aid Kit'],
   ['implant_sleeves', 'Implant Sleeves'],
   ['implant_accessories', 'Implant Accessories'],
   // Other
   ['backup_audiologist', 'Backup Audiologist'],
   ['other', 'Other'],
 ];
+
+// Groups for the "Record tests & items" panel on the Collections page (static/__srr/collections.js).
+// Every category above appears in exactly one group (checked by the tests).
+export const GROUPS = [
+  ['Hearing tests', ['pta', 'impedance', 'tinnitus_evaluation', 'bera', 'oae', 'special_tests']],
+  ['Speech', ['speech_assessment', 'speech_therapy']],
+  ['Hearing aids', ['hearing_aids', 'hearing_aid_advance', 'hearing_aid_programming', 'ha_repair', 'batteries', 'moulds',
+    'receivers', 'shell_receivers', 'ear_tips', 'ric_domes', 'huggies', 'bte_ear_hooks', 'hearing_aid_accessories']],
+  ['Cochlear implant', ['mapping', 'implant_processor', 'implant_headpiece_coil', 'implant_magnet', 'implant_batteries',
+    'implant_ear_hook', 'implant_cable_wire', 'implant_frame', 'implant_microphone_covers', 'implant_dry_bricks',
+    'implant_sleeves', 'implant_accessories']],
+  ['Other', ['backup_audiologist', 'other']],
+];
+
+// One-tap combinations: picking one ticks its tests. Each test is still saved as its own entry
+// (its own category and amount), so per-test totals in reports stay correct.
+export const COMBINATIONS = [
+  ['PTA & Impedance', ['pta', 'impedance']],
+  ['PTA & Tinnitus Evaluation', ['pta', 'tinnitus_evaluation']],
+  ['Impedance & Tinnitus Evaluation', ['impedance', 'tinnitus_evaluation']],
+  ['BERA & OAE', ['bera', 'oae']],
+  ['BERA, OAE & Impedance', ['bera', 'oae', 'impedance']],
+  ['PTA, Impedance, OAE & BERA', ['pta', 'impedance', 'oae', 'bera']],
+];
+
+// What the page script gets: groups with labels, and the combinations.
+export function pickerConfig() {
+  const label = Object.fromEntries(CATEGORIES);
+  return {
+    groups: GROUPS.map(([title, ids]) => ({ title, items: ids.map((id) => [id, label[id]]) })),
+    combos: COMBINATIONS.map(([name, ids]) => ({ name, ids })),
+  };
+}
 
 // The list exactly as it is built into the portal today (seen on admin.srirudraspeechandhearing.com,
 // 26 Nov 2026). Only this exact text is replaced.
