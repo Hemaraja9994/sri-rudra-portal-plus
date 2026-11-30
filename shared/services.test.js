@@ -85,3 +85,27 @@ test('an unreadable body is not a checklist', () => {
   assert.equal(parseServices('plain text'), null);
   assert.equal(parseServices('{"items":"no"}'), null);
 });
+
+import { BILL_DEFAULTS, centreDetails, normalizeCentres, rupeesInWords } from './services.js';
+
+test('amounts in words use the Indian system', () => {
+  assert.equal(rupeesInWords(900), 'Nine hundred rupees only');
+  assert.equal(rupeesInWords(1234567), 'Twelve lakh thirty-four thousand five hundred sixty-seven rupees only');
+  assert.equal(rupeesInWords(15000.5), 'Fifteen thousand rupees and fifty paise only');
+  assert.equal(rupeesInWords(0), 'Zero rupees only');
+  assert.equal(rupeesInWords(21000000), 'Two crore ten lakh rupees only');
+});
+
+test('bill details: defaults from the paper bill, centre values on top, known fields only', () => {
+  const { centres, next_bill_no } = normalizeCentres({ centres: { 5: { address: '  MVP  Double Road ', phone: '+91 70320 54275', junk: 'x' }, abc: { phone: '1' }, 7: { phone: '' }, default: { gstin: '37AFFFS3375C1ZY', terms: ' One \n\n Two  ' } }, next_bill_no: '494' });
+  assert.deepEqual(centres['5'], { address: 'MVP Double Road', phone: '+91 70320 54275' });
+  assert.equal(centres['7'], undefined);
+  assert.equal(centres.abc, undefined);
+  assert.equal(centres.default.terms, 'One\nTwo');
+  assert.equal(next_bill_no, 494);
+  const d = centreDetails({ centres }, 5);
+  assert.equal(d.address, 'MVP Double Road');
+  assert.equal(d.gstin, '37AFFFS3375C1ZY');
+  assert.equal(centreDetails({}, 9).phone, BILL_DEFAULTS.phone);
+  assert.throws(() => normalizeCentres({ next_bill_no: 'abc' }));
+});

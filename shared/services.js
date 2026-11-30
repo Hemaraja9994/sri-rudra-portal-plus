@@ -137,3 +137,102 @@ export function parseServices(body) {
     return null;
   }
 }
+
+// ---------- bill / receipt details ----------
+// The portal keeps only a centre's name and city, so the bill letterhead is kept here in Workers KV
+// (key config/centres): 'default' holds the details printed for every centre (prefilled from the
+// clinic's paper bill book), and a centre id holds only what is different for that centre.
+// Every field can be changed in the Price list page, and again on each bill before printing.
+export const CENTRES_KEY = 'config/centres';
+export const BILLNO_KEY = 'config/billno';
+export const CENTRE_FIELDS = [
+  ['title', 'Name on bill', 120],
+  ['address', 'Address', 300],
+  ['phone', 'Phone', 80],
+  ['email', 'Email', 120],
+  ['gstin', 'GSTIN', 20],
+  ['clinician', 'Audiologist / SLP', 120],
+  ['reg_no', 'RCI / registration no.', 60],
+  ['terms', 'Terms printed on hearing-aid bills (one per line)', 3000],
+  ['footer', 'Note at the bottom', 300],
+];
+
+export const BILL_DEFAULTS = {
+  title: 'Sri Rudra Speech & Hearing Clinic',
+  address: 'Flat no 211 & 212, HIG-207/4, Second Floor, Bhavana Heights, Beside Kotak Mahindra Bank, M.V.P. Colony, Visakhapatnam-13.',
+  phone: '90323 89666, 98498 48516',
+  email: '',
+  gstin: '37AFFFS3375C1ZY',
+  clinician: '',
+  reg_no: '',
+  terms: [
+    'I understand that it is an aid for better hearing and would not restore my hearing completely. I hereby agree to purchase the hearing aid mentioned in the bill and agree to pay the amount mentioned and honour the following terms and conditions.',
+    'Hearing aids once sold are not returnable.',
+    'Hearing aids are meant to help to hear better and not a substitute for normal hearing. The benefit from the hearing aids to the user may vary depending upon the type & degree of hearing loss and several other factors.',
+    'Hearing aids carry one / two years of warranty which is provided by the respective company. The warranty does not cover receivers, batteries, cords, ear moulds & ear tips.',
+    'Hearing aids are very delicate electronic instruments which may get damaged if not used carefully.',
+    'The firm will not be responsible for any damage or defect caused because of leakage of battery or any physical defect caused due to mishandling of hearing aid.',
+    'Packing, forwarding & courier charges will be applicable along with repair charges, when the hearing aids are sent to the company for repair & servicing after warranty period.',
+  ].join('\n'),
+  footer: '',
+};
+
+const cleanField = (value, max, multiline) => {
+  let text = String(value ?? '');
+  text = multiline ? text.split(/\r?\n/).map((l) => l.replace(/[ \t]+/g, ' ').trim()).filter(Boolean).join('\n') : text.replace(/\s+/g, ' ').trim();
+  return text.slice(0, max);
+};
+
+// { centres: { default: {...}, '5': {...} } } -> only known fields; for a centre, empty means "use default".
+export function normalizeCentres(input = {}) {
+  const raw = input && typeof input.centres === 'object' && input.centres ? input.centres : {};
+  const centres = {};
+  for (const [id, value] of Object.entries(raw)) {
+    if (!(id === 'default' || /^\d{1,9}$/.test(id)) || !value || typeof value !== 'object') continue;
+    const out = {};
+    for (const [key, , max] of CENTRE_FIELDS) {
+      const text = cleanField(value[key], max, key === 'terms');
+      if (text || (id === 'default' && value[key] !== undefined)) out[key] = text;
+    }
+    if (Object.keys(out).length) centres[id] = out;
+  }
+  let nextBillNo = null;
+  if (input.next_bill_no !== undefined && input.next_bill_no !== null && String(input.next_bill_no).trim() !== '') {
+    nextBillNo = Number(input.next_bill_no);
+    if (!Number.isInteger(nextBillNo) || nextBillNo < 1 || nextBillNo > 99999999) throw new Error('Type a whole number for the next bill number.');
+  }
+  return { centres, next_bill_no: nextBillNo };
+}
+
+// The details printed for one centre: the defaults, then that centre's own values on top.
+export function centreDetails(stored, clinicId) {
+  const all = (stored && stored.centres) || {};
+  const out = { ...BILL_DEFAULTS, ...(all.default || {}) };
+  for (const [k, v] of Object.entries(all[String(clinicId)] || {})) if (v) out[k] = v;
+  return out;
+}
+
+// 1234567 -> "Twelve lakh thirty-four thousand five hundred sixty-seven" (Indian numbering).
+export function rupeesInWords(amount) {
+  const ones = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+    'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  const tens = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  const two = (n) => (n < 20 ? ones[n] : `${tens[Math.floor(n / 10)]}${n % 10 ? `-${ones[n % 10]}` : ''}`);
+  const three = (n) => [n >= 100 ? `${ones[Math.floor(n / 100)]} hundred` : '', two(n % 100)].filter(Boolean).join(' ');
+  const whole = Math.floor(Number(amount) || 0);
+  const paise = Math.round(((Number(amount) || 0) - whole) * 100);
+  if (whole === 0 && paise === 0) return 'Zero rupees only';
+  const parts = [];
+  let n = whole;
+  const crore = Math.floor(n / 10000000); n %= 10000000;
+  const lakh = Math.floor(n / 100000); n %= 100000;
+  const thousand = Math.floor(n / 1000); n %= 1000;
+  if (crore) parts.push(`${crore >= 100 ? three(crore) : two(crore)} crore`);
+  if (lakh) parts.push(`${two(lakh)} lakh`);
+  if (thousand) parts.push(`${two(thousand)} thousand`);
+  if (n) parts.push(three(n));
+  let text = parts.join(' ');
+  text = text ? `${text} rupees` : '';
+  if (paise) text = `${text}${text ? ' and ' : ''}${two(paise)} paise`;
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)} only`;
+}

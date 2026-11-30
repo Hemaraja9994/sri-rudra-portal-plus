@@ -86,6 +86,13 @@ collection) or **Recommended** (only printed); patient name and referring doctor
 print slip" / "Print slip" print the referral slip from a hidden frame. "Single entry form" in the panel
 opens the portal's original form. A "Price list" button sits next to it and in the sidebar.
 
+**Bills** (30 Nov 2026): "Record & make bill" takes the next bill number (one running series,
+KV key `config/billno`), saves the Done lines with "Bill No. N" in Notes, then shows the bill with every
+field editable (name, lines, qty, rate, letterhead, terms) and prints it like the paper "Cash bill /
+invoice". Letterhead, GSTIN 37AFFFS3375C1ZY, address, phone and hearing-aid terms are prefilled from
+the paper bill book (`BILL_DEFAULTS` in `shared/services.js`) and edited per centre on `/clinical/prices`
+(KV key `config/centres`). Terms print automatically when the bill has a hearing-aid item.
+
 **Record tests & items** (button next to "Record collection", `static/__srr/collections.js`): staff
 tick the tests and items paid for, or tap a combination (PTA & Impedance, PTA & Tinnitus Evaluation,
 Impedance & Tinnitus Evaluation, BERA & OAE, BERA, OAE & Impedance, PTA, Impedance, OAE & BERA),

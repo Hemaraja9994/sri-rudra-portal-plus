@@ -16,7 +16,7 @@ import {
   stageNote,
   summarize,
 } from '../shared/clinical.js';
-import { PRICES_KEY, normalizePrices, normalizeServices } from '../shared/services.js';
+import { BILLNO_KEY, BILL_DEFAULTS, CENTRES_KEY, PRICES_KEY, normalizeCentres, normalizePrices, normalizeServices } from '../shared/services.js';
 import { AI_ROUTES } from './ai.js';
 import { HttpError, audit as auditLog, check, clinicScope, json, loadPatient, nowSql, readJson } from './common.js';
 import { DOCUMENT_ROUTES, documentLists, removePatientDocuments } from './documents.js';
@@ -280,6 +280,38 @@ async function putPrices(ctx) {
   return json({ ok: true, ...value });
 }
 
+// Bill details: defaults (from the paper bill book) and each centre's own values, in Workers KV.
+async function readBillNo(env) {
+  const v = env.FILES ? await env.FILES.get(BILLNO_KEY, { type: 'json' }).catch(() => null) : null;
+  return v && Number.isInteger(v.next) ? v.next : 1;
+}
+
+async function getCentres(ctx) {
+  const stored = ctx.env.FILES ? await ctx.env.FILES.get(CENTRES_KEY, { type: 'json' }).catch(() => null) : null;
+  return json({ centres: (stored && stored.centres) || {}, defaults: BILL_DEFAULTS, next_bill_no: await readBillNo(ctx.env) });
+}
+
+async function putCentres(ctx) {
+  if (!ctx.user.canManageUsers) throw new HttpError(403, 'Only the clinic owner or an admin can change bill details.');
+  if (!ctx.env.FILES) throw new HttpError(503, 'Storage is not switched on yet.');
+  const body = await readJson(ctx.request);
+  const { centres, next_bill_no: nextBillNo } = check(normalizeCentres, body);
+  await ctx.env.FILES.put(CENTRES_KEY, JSON.stringify({ centres, updated_at: nowSql(), updated_by_name: ctx.user.full_name ?? null }));
+  if (nextBillNo) await ctx.env.FILES.put(BILLNO_KEY, JSON.stringify({ next: nextBillNo, updated_at: nowSql() }));
+  await auditLog(ctx, 'clinical.centres.update', 'centres', null, { centres: Object.keys(centres).length, next_bill_no: nextBillNo });
+  return json({ ok: true, centres, next_bill_no: await readBillNo(ctx.env) });
+}
+
+// Takes the next bill number (one running series for the clinic's GSTIN). Bills are made one at a
+// time at the front desk, so a simple read-and-write is enough here.
+async function takeBillNo(ctx) {
+  if (!ctx.env.FILES) throw new HttpError(503, 'Storage is not switched on yet.');
+  const no = await readBillNo(ctx.env);
+  await ctx.env.FILES.put(BILLNO_KEY, JSON.stringify({ next: no + 1, updated_at: nowSql(), last_by: ctx.user.full_name ?? null }));
+  await auditLog(ctx, 'clinical.bill.number', 'bills', no, null);
+  return json({ no });
+}
+
 // ---------- routing ----------
 
 const ROUTES = [
@@ -295,6 +327,9 @@ const ROUTES = [
   ['POST', /^\/patients\/(\d+)\/services$/, addServices],
   ['GET', /^\/prices$/, getPrices],
   ['PUT', /^\/prices$/, putPrices],
+  ['GET', /^\/centres$/, getCentres],
+  ['PUT', /^\/centres$/, putCentres],
+  ['POST', /^\/bills\/next$/, takeBillNo],
   ...DOCUMENT_ROUTES,
   ...AI_ROUTES,
 ];

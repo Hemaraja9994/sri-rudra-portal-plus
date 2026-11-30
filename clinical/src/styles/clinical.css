@@ -467,3 +467,12 @@
   .slip__done { font-size: 8pt; font-weight: 400; color: #666; text-transform: uppercase; letter-spacing: .06em; }
   .slip__appt { margin: 14px 0 0; padding: 6px 10px; border: 1.2px solid var(--brand); border-radius: 6px; text-align: center; font-weight: 700; font-size: 10.5pt; color: var(--brand); }
 }
+.clin-bill { margin-top: 14px; }
+.clin-bill h4 { margin: 16px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--srr-navy-2); }
+.clin-bill__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 14px; }
+.clin-bill__f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: var(--srr-muted); }
+.clin-bill__f--wide { grid-column: 1 / -1; }
+.clin-bill__f input, .clin-bill__f textarea { padding: 8px 10px; border: 1px solid var(--srr-line); border-radius: 8px; font: inherit; font-size: 14.5px; font-weight: 400; color: inherit; background: #fff; }
+.clin-bill__centre { border: 1px solid var(--srr-line); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; background: #fff; }
+.clin-bill__centre summary { cursor: pointer; font-weight: 700; color: var(--srr-navy); padding: 4px 0; }
+.clin-bill__centre[open] summary { margin-bottom: 8px; }
