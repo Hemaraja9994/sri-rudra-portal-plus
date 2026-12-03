@@ -118,9 +118,23 @@ const OLD_LABELS = `=${labelTable(PORTAL_CATEGORIES, false)}`;
 const NEW_IDS = `=${idList(CATEGORIES)}`;
 const NEW_LABELS = `=${labelTable(CATEGORIES, true)}`;
 
+// ---------- Expenses ----------
+// The Expenses page has its own built-in list of ids; its labels come from the ids (underscores become
+// spaces, each word capitalised), so there is no label table. Same rules as above: never remove or
+// rename an id in use. Added 3 Dec 2026: Courier and RTC Courier (bus parcel service).
+export const PORTAL_EXPENSE_CATEGORIES = ['rent', 'salary', 'consumables', 'utilities', 'equipment', 'travel', 'marketing', 'other'];
+export const EXPENSE_CATEGORIES = ['rent', 'salary', 'consumables', 'utilities', 'equipment', 'travel', 'marketing', 'courier', 'rtc_courier', 'other'];
+
+const OLD_EXPENSE_IDS = `=${JSON.stringify(PORTAL_EXPENSE_CATEGORIES)}`;
+const NEW_EXPENSE_IDS = `=${JSON.stringify(EXPENSE_CATEGORIES)}`;
+// The portal's id -> label helper. Patched so "rtc" reads "RTC" (the only all-capitals word in the lists).
+const OLD_LABEL_FN = 'Xe=s=>String(s||"").replace(/_/g," ").replace(/\\b\\w/g,u=>u.toUpperCase())';
+const NEW_LABEL_FN = `${OLD_LABEL_FN}.replace(/\\bRtc\\b/g,"RTC")`;
+
 /**
  * Swap the portal's built-in category list for CATEGORIES.
- * Returns { html, ids, labels } where ids / labels say whether each part was found and replaced.
+ * Also swaps the Expenses list for EXPENSE_CATEGORIES and teaches the label helper "RTC".
+ * Returns { html, ids, labels, expenses, labelFn }: whether each part was found and replaced.
  */
 export function patchCategories(html) {
   let out = String(html);
@@ -128,5 +142,9 @@ export function patchCategories(html) {
   if (ids) out = out.split(OLD_IDS).join(NEW_IDS);
   const labels = out.includes(OLD_LABELS);
   if (labels) out = out.split(OLD_LABELS).join(NEW_LABELS);
-  return { html: out, ids, labels };
+  const expenses = out.includes(OLD_EXPENSE_IDS);
+  if (expenses) out = out.split(OLD_EXPENSE_IDS).join(NEW_EXPENSE_IDS);
+  const labelFn = out.includes(OLD_LABEL_FN);
+  if (labelFn) out = out.split(OLD_LABEL_FN).join(NEW_LABEL_FN);
+  return { html: out, ids, labels, expenses, labelFn };
 }

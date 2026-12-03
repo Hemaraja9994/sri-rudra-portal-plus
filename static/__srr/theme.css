@@ -388,3 +388,18 @@
     .srr-pick-bar { margin: 8px 0 0; }
   }
 }
+
+/* Collections: one row per bill (static/__srr/collections.js). Screen only. */
+@media screen {
+  table.data.srr-hide { display: none; }
+  .srr-viewbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; }
+  .srr-viewbar .srr-seg button { padding: 6px 12px; font-size: 14.5px; }
+  .srr-viewbar .srr-seg button.is-on { background: var(--srr-navy); color: #fff; }
+  table.srr-bills td { vertical-align: top; }
+  table.srr-bills .tag { display: inline-block; margin: 0 4px 4px 0; }
+  .srr-bills__sub { margin-top: 2px; font-size: 13px; color: var(--srr-muted); }
+  .srr-bills__row.is-open td { border-bottom-color: transparent; }
+  .srr-bills__line td { background: #fafcfe; padding-top: 8px; padding-bottom: 8px; }
+  .srr-bills__act { white-space: nowrap; }
+}
+

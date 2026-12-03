@@ -2,7 +2,7 @@
 
 import { patchCategories, pickerConfig } from './categories.js';
 
-const THEME_VERSION = '2026-11-30f';
+const THEME_VERSION = '2026-12-03a';
 
 // Categories and combinations for the Collections page panel, safe to place inside <script>.
 const PICKER_JSON = JSON.stringify(pickerConfig()).replace(/</g, '\\u003c');
