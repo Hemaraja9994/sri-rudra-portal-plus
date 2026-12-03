@@ -547,11 +547,10 @@
       bar.dataset.srrViewbar = '';
       bar.innerHTML = '<span class="srr-seg" role="group" aria-label="Show collections">'
         + '<button type="button" data-view="bills">By bill</button><button type="button" data-view="entries">Each entry</button></span>'
-        + '<button type="button" class="srr-btn srr-btn--ghost" data-export>Export by bill (Excel)</button>';
+        + '<span class="srr-viewbar__hint">"Export CSV" above saves this view, arranged for Excel</span>';
       bar.addEventListener('click', (e) => {
         const v = e.target.closest('[data-view]');
         if (v) { setView(v.dataset.view); lastSig = ''; renderBills(); }
-        if (e.target.closest('[data-export]')) exportBills();
       });
       t.closest('.tablewrap') ? t.closest('.tablewrap').before(bar) : t.before(bar);
     }
@@ -560,7 +559,6 @@
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    bar.querySelector('[data-export]').disabled = entries.length === 0;
 
     const showBills = view === 'bills' && entries.length > 0;
     t.classList.toggle('srr-hide', showBills);
@@ -616,21 +614,57 @@
     table._bills = bills;
   }
 
-  // One row per bill, with patient, doctor and bill number in their own columns (opens in Excel).
-  function exportBills() {
-    const bills = groupBills(readEntries());
-    const cell = (v) => {
-      const s = String(v == null ? '' : v);
-      return /[",\n\r]/.test(s) || /^[=+\-@]/.test(s) ? `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"` : s;
-    };
-    const rows = [['Date', 'Bill No.', 'Patient', 'Referred by', 'Tests & items', 'Amount per item', 'Total (Rs.)', 'Method', 'Reference', 'Clinic', 'Other notes']];
-    for (const b of bills) {
-      rows.push([b.date, b.bill, b.patient, b.doctor ? `Dr. ${b.doctor}` : '', b.lines.map((l) => l.category).join(', '),
-        b.lines.map((l) => `${l.category} ${l.amount}`).join('; '), b.total, b.method, b.reference, b.clinic, b.other]);
+  // The portal's own "Export CSV" button on Collections saves the list arranged for Excel instead:
+  // patient, referring doctor and bill number in their own columns, dates as dd-mm-yyyy, amounts as
+  // plain numbers. "By bill" view: one row per bill with a column per test or item. "Each entry" view:
+  // one row per entry. Only what the filters show is saved, as with the portal's export.
+  const isNativeExport = (b) => b && /^export csv$/i.test(b.textContent.trim()) && !b.closest('[data-srr-pick]');
+  document.addEventListener('click', (e) => {
+    if (!onCollections()) return;
+    const btn = e.target.closest && e.target.closest('button, a');
+    if (!isNativeExport(btn) || !readEntries().length) return; // nothing on screen: the portal handles it
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    exportArranged(getView());
+  }, true);
+
+  const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  // "03 Dec 26" -> "03-12-2026" (as the portal shows it); anything else is kept as shown.
+  function excelDate(text) {
+    const m = String(text).trim().match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{2}|\d{4})$/);
+    if (!m || !MONTHS[m[2].toLowerCase()]) return text;
+    const y = m[3].length === 2 ? `20${m[3]}` : m[3];
+    return `${m[1].padStart(2, '0')}-${String(MONTHS[m[2].toLowerCase()]).padStart(2, '0')}-${y}`;
+  }
+
+  function exportArranged(view) {
+    const entries = readEntries();
+    const doctor = (x) => (x.doctor ? `Dr. ${x.doctor}` : '');
+    let rows;
+    if (view === 'entries') {
+      rows = [['Date', 'Bill No.', 'Patient', 'Referred by', 'Test / item', 'Amount (Rs.)', 'Method', 'Reference', 'Clinic', 'Other notes']];
+      for (const e of entries) rows.push([excelDate(e.date), e.bill, e.patient, doctor(e), e.category, e.amount, e.method, e.reference, e.clinic, e.other]);
+      rows.push(['TOTAL', '', '', '', `${entries.length} entries`, entries.reduce((s, e) => s + e.amount, 0), '', '', '', '']);
+    } else {
+      const bills = groupBills(entries);
+      const items = [...new Set(entries.map((e) => e.category))];
+      rows = [['Date', 'Bill No.', 'Patient', 'Referred by', 'Tests & items', ...items, 'Total (Rs.)', 'Method', 'Reference', 'Clinic', 'Other notes']];
+      for (const b of bills) {
+        const per = items.map((it) => { const n = b.lines.filter((l) => l.category === it).reduce((s, l) => s + l.amount, 0); return n || ''; });
+        rows.push([excelDate(b.date), b.bill, b.patient, doctor(b), b.lines.map((l) => l.category).join(', '), ...per, b.total, b.method, b.reference, b.clinic, b.other]);
+      }
+      rows.push(['TOTAL', '', '', '', `${bills.length} bills`, ...items.map((it) => entries.filter((e) => e.category === it).reduce((s, e) => s + e.amount, 0)),
+        bills.reduce((s, b) => s + b.total, 0), '', '', '', '']);
     }
+    const cell = (v) => {
+      if (typeof v === 'number') return String(v);
+      let t = String(v == null ? '' : v);
+      if (/^[=+\-@]/.test(t)) t = `'${t}`; // never let Excel read a cell as a formula
+      return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    };
     const dates = [...document.querySelectorAll('main .toolbar input[type=date]')].map((i) => i.value).filter(Boolean);
-    const name = `Collections by bill ${dates.length ? dates.join(' to ') : today()}.csv`;
-    const blob = new Blob(['\uFEFF', rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const name = `Collections ${view === 'entries' ? 'each entry' : 'by bill'} ${dates.length ? dates.join(' to ') : today()}.csv`;
+    const blob = new Blob(['﻿', rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = name;
