@@ -547,7 +547,7 @@
       bar.dataset.srrViewbar = '';
       bar.innerHTML = '<span class="srr-seg" role="group" aria-label="Show collections">'
         + '<button type="button" data-view="bills">By bill</button><button type="button" data-view="entries">Each entry</button></span>'
-        + '<span class="srr-viewbar__hint">"Export CSV" above saves this view, arranged for Excel</span>';
+        + '<span class="srr-viewbar__hint">Excel and PDF above save this view</span>';
       bar.addEventListener('click', (e) => {
         const v = e.target.closest('[data-view]');
         if (v) { setView(v.dataset.view); lastSig = ''; renderBills(); }
@@ -614,20 +614,10 @@
     table._bills = bills;
   }
 
-  // The portal's own "Export CSV" button on Collections saves the list arranged for Excel instead:
-  // patient, referring doctor and bill number in their own columns, dates as dd-mm-yyyy, amounts as
-  // plain numbers. "By bill" view: one row per bill with a column per test or item. "Each entry" view:
-  // one row per entry. Only what the filters show is saved, as with the portal's export.
-  const isNativeExport = (b) => b && /^export csv$/i.test(b.textContent.trim()) && !b.closest('[data-srr-pick]');
-  document.addEventListener('click', (e) => {
-    if (!onCollections()) return;
-    const btn = e.target.closest && e.target.closest('button, a');
-    if (!isNativeExport(btn) || !readEntries().length) return; // nothing on screen: the portal handles it
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    exportArranged(getView());
-  }, true);
-
+  // What the Excel and PDF buttons (static/__srr/exports.js) save on Collections, arranged:
+  // patient, referring doctor and bill number in their own columns, dates as dd-mm-yyyy.
+  // "By bill" view: one row per bill with a column per test or item. "Each entry" view: one row per entry.
+  // Only what the filters show is saved.
   const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
   // "03 Dec 26" -> "03-12-2026" (as the portal shows it); anything else is kept as shown.
   function excelDate(text) {
@@ -637,41 +627,32 @@
     return `${m[1].padStart(2, '0')}-${String(MONTHS[m[2].toLowerCase()]).padStart(2, '0')}-${y}`;
   }
 
-  function exportArranged(view) {
+  window.__srrCollectionsSheet = () => {
+    const view = getView();
     const entries = readEntries();
     const doctor = (x) => (x.doctor ? `Dr. ${x.doctor}` : '');
-    let rows;
+    const T = (label) => ({ label, type: 'text' });
+    const M = (label) => ({ label, type: 'money' });
     if (view === 'entries') {
-      rows = [['Date', 'Bill No.', 'Patient', 'Referred by', 'Test / item', 'Amount (Rs.)', 'Method', 'Reference', 'Clinic', 'Other notes']];
-      for (const e of entries) rows.push([excelDate(e.date), e.bill, e.patient, doctor(e), e.category, e.amount, e.method, e.reference, e.clinic, e.other]);
-      rows.push(['TOTAL', '', '', '', `${entries.length} entries`, entries.reduce((s, e) => s + e.amount, 0), '', '', '', '']);
-    } else {
-      const bills = groupBills(entries);
-      const items = [...new Set(entries.map((e) => e.category))];
-      rows = [['Date', 'Bill No.', 'Patient', 'Referred by', 'Tests & items', ...items, 'Total (Rs.)', 'Method', 'Reference', 'Clinic', 'Other notes']];
-      for (const b of bills) {
-        const per = items.map((it) => { const n = b.lines.filter((l) => l.category === it).reduce((s, l) => s + l.amount, 0); return n || ''; });
-        rows.push([excelDate(b.date), b.bill, b.patient, doctor(b), b.lines.map((l) => l.category).join(', '), ...per, b.total, b.method, b.reference, b.clinic, b.other]);
-      }
-      rows.push(['TOTAL', '', '', '', `${bills.length} bills`, ...items.map((it) => entries.filter((e) => e.category === it).reduce((s, e) => s + e.amount, 0)),
-        bills.reduce((s, b) => s + b.total, 0), '', '', '', '']);
+      return {
+        view: 'each entry',
+        columns: [T('Date'), T('Bill No.'), T('Patient'), T('Referred by'), T('Test / item'), M('Amount (Rs.)'), T('Method'), T('Reference'), T('Clinic'), T('Other notes')],
+        rows: entries.map((e) => [excelDate(e.date), e.bill, e.patient, doctor(e), e.category, e.amount, e.method, e.reference, e.clinic, e.other]),
+        totals: [['TOTAL', '', '', '', `${entries.length} entries`, entries.reduce((s, e) => s + e.amount, 0), '', '', '', '']],
+      };
     }
-    const cell = (v) => {
-      if (typeof v === 'number') return String(v);
-      let t = String(v == null ? '' : v);
-      if (/^[=+\-@]/.test(t)) t = `'${t}`; // never let Excel read a cell as a formula
-      return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    const bills = groupBills(entries);
+    const items = [...new Set(entries.map((e) => e.category))];
+    return {
+      view: 'by bill',
+      columns: [T('Date'), T('Bill No.'), T('Patient'), T('Referred by'), T('Tests & items'), ...items.map(M), M('Total (Rs.)'), T('Method'), T('Clinic')],
+      rows: bills.map((b) => [excelDate(b.date), b.bill, b.patient, doctor(b), b.lines.map((l) => l.category).join(', '),
+        ...items.map((it) => b.lines.filter((l) => l.category === it).reduce((s, l) => s + l.amount, 0) || ''),
+        b.total, [b.method, b.reference].filter(Boolean).join(' · '), b.clinic]),
+      totals: [['TOTAL', '', '', '', `${bills.length} bills`, ...items.map((it) => entries.filter((e) => e.category === it).reduce((s, e) => s + e.amount, 0)),
+        bills.reduce((s, b) => s + b.total, 0), '', '']],
     };
-    const dates = [...document.querySelectorAll('main .toolbar input[type=date]')].map((i) => i.value).filter(Boolean);
-    const name = `Collections ${view === 'entries' ? 'each entry' : 'by bill'} ${dates.length ? dates.join(' to ') : today()}.csv`;
-    const blob = new Blob(['﻿', rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  }
+  };
 
   // ---------- the bill (cash bill / invoice) ----------
   // Shown after "Record & make bill": every field is filled in and can still be edited before printing.

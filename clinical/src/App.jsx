@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { DIVISIONS } from '../../shared/clinical.js';
 import { api } from './api.js';
 import DivisionPage from './DivisionPage.jsx';
+import FinancePage from './FinancePage.jsx';
 import MasterControl from './MasterControl.jsx';
 import PatientPage from './PatientPage.jsx';
 import PlanEditor from './PlanEditor.jsx';
@@ -49,6 +50,8 @@ export default function App() {
     page = <PatientPage key={path} divisionId={m[1]} id={m[2]} session={session} />;
   } else if (path.match(/^\/clinical\/prices\/?$/)) {
     page = <PricesPage key="prices" session={session} />;
+  } else if (path.match(/^\/clinical\/finance\/?$/)) {
+    page = <FinancePage key="finance" session={session} />;
   } else if (path.match(/^\/clinical\/master\/?$/)) {
     page = <MasterControl key="master" session={session} />;
   } else if ((m = path.match(/^\/clinical\/(audiology|slp)\/?$/))) {
@@ -58,7 +61,7 @@ export default function App() {
     page = <DivisionPage key="audiology" divisionId="audiology" session={session} />;
   }
   const divisionId = (path.match(/^\/clinical\/(audiology|slp)/) || [])[1] || 'audiology';
-  document.title = path.includes('/prices') ? 'Price list · Sri Rudra Admin Portal' : path.includes('/master') ? 'Master control · Sri Rudra Admin Portal' : `${DIVISIONS[divisionId].label} · Sri Rudra Admin Portal`;
+  document.title = path.includes('/finance') ? 'Finance insights · Sri Rudra Admin Portal' : path.includes('/prices') ? 'Price list · Sri Rudra Admin Portal' : path.includes('/master') ? 'Master control · Sri Rudra Admin Portal' : `${DIVISIONS[divisionId].label} · Sri Rudra Admin Portal`;
 
   return <Shell session={session} divisionId={divisionId}>{page}</Shell>;
 }

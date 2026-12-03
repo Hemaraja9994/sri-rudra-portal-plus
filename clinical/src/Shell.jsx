@@ -6,6 +6,7 @@ import { linkTo } from './api.js';
 const PORTAL_NAV = [
   { section: 'Daily work' },
   { to: '/dashboard', label: 'Dashboard' },
+  { to: '/clinical/finance', label: 'Finance insights', clinical: 'finance', adminOnly: true },
   { to: '/sales', label: 'Hearing Aid Sales' },
   { to: '/trials', label: 'HA Trials (HAT)' },
   { to: '/collections', label: 'Collections' },
@@ -73,8 +74,9 @@ export default function Shell({ session, divisionId, children }) {
           if (item.section) return <div key={`s${i}`} className="sidebar__sect">{item.section}</div>;
           if (item.clinical) {
             const here = window.location.pathname;
-            const special = here.startsWith('/clinical/master') || here.startsWith('/clinical/prices');
-            const active = item.clinical === 'master' || item.clinical === 'prices' ? here.startsWith(`/clinical/${item.clinical}`) : (item.clinical === divisionId && !special);
+            const SPECIAL = ['master', 'prices', 'finance'];
+            const special = SPECIAL.some((x) => here.startsWith(`/clinical/${x}`));
+            const active = SPECIAL.includes(item.clinical) ? here.startsWith(`/clinical/${item.clinical}`) : (item.clinical === divisionId && !special);
             return (
               <a key={item.to} {...linkTo(item.to)} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}>
                 {item.label}

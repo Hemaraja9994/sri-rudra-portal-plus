@@ -92,12 +92,49 @@
     setHidden(link, installMode() === 'installed');
   }
 
+  // ---- Finance insights (owner and admin): a sidebar link and a button on the dashboard ----
+  let canManage = null;
+  function checkRole() {
+    if (canManage !== null || location.pathname === '/login') return;
+    canManage = false;
+    fetch('/api/session', { credentials: 'include', headers: { accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => { canManage = !!(s && s.user && s.user.canManageUsers); scan(); })
+      .catch(() => {});
+  }
+  function addFinanceLinks(sidebar) {
+    if (!canManage) return;
+    if (sidebar && !sidebar.querySelector('[data-srr-finance]')) {
+      const dash = sidebar.querySelector('a[href="/dashboard"]');
+      if (dash) {
+        const a = document.createElement('a');
+        a.href = '/clinical/finance';
+        a.dataset.srrFinance = '';
+        a.textContent = 'Finance insights';
+        dash.after(a);
+      }
+    }
+    if (/^\/dashboard\/?$/.test(location.pathname)) {
+      const head = document.querySelector('main .head');
+      if (head && !head.querySelector('[data-srr-finance-btn]')) {
+        const a = document.createElement('a');
+        a.href = '/clinical/finance';
+        a.className = 'srr-btn srr-btn--solid';
+        a.dataset.srrFinanceBtn = '';
+        a.textContent = 'Finance insights & AI suggestions →';
+        head.appendChild(a);
+      }
+    }
+  }
+
   function scan() {
     const sidebar = document.querySelector('.shell > .sidebar, aside.sidebar');
+    checkRole();
     if (sidebar) {
       addClinicalSection(sidebar);
       addSidebarInstall(sidebar);
     }
+    addFinanceLinks(sidebar);
     addSignInCard();
     addDashboardInsights();
   }

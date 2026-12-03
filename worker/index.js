@@ -4,6 +4,7 @@
 // - Portal pages pass straight through; HTML pages get the new theme and a small script.
 // - /clinical/...      the Audiology and SLP clinician dashboards (built into ./dist/clinical)
 // - /clinical/api/...  their API, stored in new clin_* tables of the portal database
+// - scheduled          the monthly Finance insights summary (worker/finance.js)
 // - /__srr/...         theme files, fonts, app icons and the app manifest
 // - /install           the "install the app" page (public, shareable)
 // - /sw.js             the app's service worker (lets browsers install the portal; caches no data)
@@ -11,6 +12,7 @@
 // On admin.srirudraspeechandhearing.com (PRODUCTION_HOST, the only live address) requests go to the
 // portal unchanged. On any other host (local development) they are forwarded to PORTAL_ORIGIN.
 import { handleClinicalApi } from './clinical.js';
+import { monthlyFinanceSummary } from './finance.js';
 import { proxyToPortal } from './proxy.js';
 
 export default {
@@ -25,6 +27,11 @@ export default {
     if (path.startsWith('/clinical/api/')) return handleClinicalApi(request, env, url);
     if (path.startsWith('/clinical/')) return serveClinicalApp(request, env, url);
     return proxyToPortal(request, env, url);
+  },
+  // Cloudflare cron (wrangler.toml [triggers]): early on the 1st-3rd of each month, the Finance insights
+  // summary of the month just ended (made once; the later days only retry if the AI was unavailable).
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(monthlyFinanceSummary(env).catch((err) => console.error('monthly finance summary', err?.message || err)));
   },
 };
 

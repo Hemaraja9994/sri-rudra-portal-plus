@@ -26,7 +26,7 @@ function parseLoose(text) {
   return parseJson(t.slice(start, end + 1), null);
 }
 
-async function runModel(env, { system, content, schema, maxTokens }) {
+export async function runModel(env, { system, content, schema, maxTokens }) {
   if (!env.AI) throw new HttpError(503, 'The AI is not switched on for this portal yet.');
   let res;
   try {

@@ -346,18 +346,24 @@ function csvCell(value) {
   return text;
 }
 
-export function patientsToCsv(patients, divisionId, today) {
+// The patient list as a table (header + rows), for the CSV, Excel and PDF downloads.
+export function patientsTable(patients, divisionId, today) {
   const div = division(divisionId);
   const header = ['Reg. no', 'Name', 'Phone', 'Age', 'Sex', 'Diagnosis', 'Details', 'Care stage', 'Priority', 'Next review', 'Clinician', 'Referred by', 'Status'];
   if (div.id === 'audiology') header.splice(7, 0, 'Ear', 'Degree');
-  const lines = [header.join(',')];
-  for (const p of patients) {
+  const rows = patients.map((p) => {
     const row = [
       p.reg_no, p.name, p.phone, ageLabel(p, today), labelOf(SEXES, p.sex), labelOf(div.diagnoses, p.diagnosis), p.diagnosis_detail,
       labelOf(div.stages, p.stage), labelOf(PRIORITIES, p.priority), p.next_review, p.clinician, p.referred_by, p.status,
     ];
     if (div.id === 'audiology') row.splice(7, 0, labelOf(EARS, p.ear), labelOf(DEGREES, p.degree));
-    lines.push(row.map(csvCell).join(','));
-  }
+    return row;
+  });
+  return { header, rows };
+}
+
+export function patientsToCsv(patients, divisionId, today) {
+  const { header, rows } = patientsTable(patients, divisionId, today);
+  const lines = [header.join(','), ...rows.map((row) => row.map(csvCell).join(','))];
   return `${lines.join('\n')}\n`;
 }

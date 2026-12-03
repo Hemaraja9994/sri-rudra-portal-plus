@@ -116,6 +116,30 @@ groups and combinations are `GROUPS` and `COMBINATIONS` in `worker/categories.js
 - **Expenses**: the built-in category list is swapped (`EXPENSE_CATEGORIES` in `worker/categories.js`)
   to add **Courier** and **RTC Courier**; the label helper prints "RTC" in capitals.
 
+## Excel and PDF downloads, Finance insights (3 Dec 2026)
+
+- **Excel + PDF on every section** (`static/__srr/exports.js`, loaded on every portal page and the
+  clinical app): Sales, HA Trials, Collections, HA Orders, Expenses, Appointments, Test Reports (Past
+  reports tab), Attendance, and the Audiology / SLP patient lists. The portal's "Export CSV" is hidden.
+  Both save what the filters show, read from the table on screen. Excel is a real .xlsx (small zip
+  writer, no library): letterhead rows, bold frozen headings, column widths, numbers as numbers, a
+  TOTAL row, dates as dd-mm-yyyy. PDF is A4 (landscape when a table has more than 8 columns) with the
+  logo and the letterhead of the centre filtered (Price list & bill details; main details for "All"),
+  page numbers and "Generated on". The PDF uses jsPDF + jspdf-autotable (MIT), copied at build time
+  into `dist/__srr/vendor` (served by the portal itself). The PDF font has Western letters only: ₹
+  prints as "Rs." and other scripts as "?".
+- **Finance insights** (`/clinical/finance`, owner and admin only; link in the sidebar and on the
+  Dashboard): collections, expenses, net, hearing-aid sales with change vs the previous period of the
+  same length; month-by-month chart; income by test & item; referring doctors (from collection Notes
+  and HA sales "Referred by"); profit per centre and expenses by category; HA sales by brand; payment
+  methods. Each section links to its portal page. Excel (one sheet per section) and PDF.
+  API `worker/finance.js` (reads collections, expenses, ha_sales, clinics, brands; writes nothing to
+  them); totals in `shared/finance.js`.
+- **AI suggestions**: "Get suggestions" (Workers AI, `runModel` in `worker/ai.js`) for the period on
+  screen, and an automatic summary of the month just ended made by the cron in `wrangler.toml`
+  (00:30 UTC on the 1st, retried on the 2nd and 3rd only if missing), kept in KV
+  `finance/monthly/YYYY-MM`. The AI gets totals only: no patient names or phone numbers.
+
 ## Tests & services, referral slip and price list (30 Nov 2026)
 
 - **Tests & services** (patient page, `clinical/src/Services.jsx`): tick tests and items as on the paper
