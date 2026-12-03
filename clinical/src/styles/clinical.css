@@ -477,8 +477,6 @@
 .clin-bill__centre summary { cursor: pointer; font-weight: 700; color: var(--srr-navy); padding: 4px 0; }
 .clin-bill__centre[open] summary { margin-bottom: 8px; }
 
-/* Excel and PDF download buttons */
-.clin-export { display: inline-flex; gap: 8px; flex-wrap: wrap; }
 
 /* Finance insights (/clinical/finance) */
 .fin-toolbar { align-items: flex-end; }
@@ -532,3 +530,20 @@
 .fin-monthly { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--srr-line); }
 .fin-monthly details { padding: 8px 0; border-bottom: 1px solid var(--srr-line); }
 .fin-monthly summary { cursor: pointer; font-size: 15px; }
+
+/* Excel / PDF / Print buttons: raised "3D" keys with an icon (exports.js, ExportButtons.jsx). */
+.srr-export, .clin-export { display: inline-flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.srr-xbtn { --c1: #2f6db0; --c2: #1f4f86; --edge: #153a63; position: relative; display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px 8px 9px; border: 0; border-radius: 11px; cursor: pointer; font: inherit; font-size: 14.5px; font-weight: 700; color: #fff;
+  background: linear-gradient(180deg, var(--c1), var(--c2)); box-shadow: 0 4px 0 var(--edge), 0 8px 14px -6px rgba(15, 39, 64, .55), inset 0 1px 0 rgba(255, 255, 255, .28);
+  transform: translateY(0); transition: transform .08s ease, box-shadow .08s ease, filter .15s; text-shadow: 0 1px 0 rgba(0, 0, 0, .18); white-space: nowrap; }
+.srr-xbtn:hover { filter: brightness(1.07); }
+.srr-xbtn:active, .srr-xbtn[disabled] { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge), 0 3px 6px -4px rgba(15, 39, 64, .5), inset 0 1px 0 rgba(255, 255, 255, .2); }
+.srr-xbtn[disabled] { cursor: progress; filter: saturate(.7); }
+.srr-xbtn:focus-visible { outline: 3px solid #f46b20; outline-offset: 3px; }
+.srr-xbtn__icon { display: inline-grid; place-items: center; width: 27px; height: 27px; border-radius: 8px; background: rgba(255, 255, 255, .2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
+.srr-xbtn--excel { --c1: #2e9e5b; --c2: #1d7041; --edge: #13502e; }
+.srr-xbtn--pdf { --c1: #e0533d; --c2: #b8321f; --edge: #862212; }
+.srr-xbtn--print { --c1: #2f5f8e; --c2: #173451; --edge: #0b1f33; }
+@media (prefers-reduced-motion: reduce) { .srr-xbtn { transition: none; } }
+@media print { .srr-export, .clin-export { display: none !important; } }

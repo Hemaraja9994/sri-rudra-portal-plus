@@ -215,7 +215,7 @@
   const money = (n) => Number(n).toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
   const show = (v, c) => (typeof v === 'number' && (c.type === 'money' || c.type === 'int') ? (c.type === 'money' ? money(v) : v.toLocaleString('en-IN')) : latin(v));
 
-  async function pdf(report) {
+  async function pdf(report, { print = false } = {}) {
     await loadScript('/__srr/vendor/jspdf.umd.min.js');
     await loadScript('/__srr/vendor/jspdf.plugin.autotable.min.js');
     const { jsPDF } = window.jspdf;
@@ -314,10 +314,48 @@
       doc.text(latin(`${head.title || 'Sri Rudra Speech & Hearing Clinic'} · ${report.title} · Generated on ${now()}`), M, H - 6.5);
       doc.text(`Page ${p} of ${pages}`, W - M, H - 6.5, { align: 'right' });
     }
+    if (print) return printPdf(doc);
     doc.save(`${safeName(report.filename || report.title)}.pdf`);
   }
 
-  window.SrrExport = { excel, pdf, letterhead, isoToDmy };
+  // Print: the same A4 PDF, opened straight in the browser's print window (no file to find).
+  function printPdf(doc) {
+    return new Promise((resolve) => {
+      const url = URL.createObjectURL(doc.output('blob'));
+      const frame = document.createElement('iframe');
+      frame.setAttribute('aria-hidden', 'true');
+      frame.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
+      frame.src = url;
+      frame.onload = () => {
+        setTimeout(() => {
+          try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch { window.open(url, '_blank'); }
+          resolve();
+        }, 300);
+      };
+      document.body.appendChild(frame);
+      // Leave the frame long enough for the print window to finish with it.
+      setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 120000);
+    });
+  }
+
+  // Button icons and labels, shared with the clinical pages (clinical/src/ExportButtons.jsx).
+  const ICONS = {
+    excel: '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>',
+    pdf: '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg>',
+    print: '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>',
+  };
+  const BUTTONS = [
+    ['excel', 'Excel', 'Download what is shown as an Excel file'],
+    ['pdf', 'PDF', 'Download what is shown as an A4 PDF report with the letterhead'],
+    ['print', 'Print', 'Print what is shown as an A4 report with the letterhead'],
+  ];
+  const buttonsHtml = () => BUTTONS.map(([kind, label, title]) => `<button type="button" class="srr-xbtn srr-xbtn--${kind}" data-kind="${kind}" title="${title}" aria-label="${title}"><span class="srr-xbtn__icon">${ICONS[kind]}</span><span class="srr-xbtn__label">${label}</span></button>`).join('');
+  async function runKind(kind, report) {
+    if (kind === 'excel') return excel(report);
+    return pdf(report, { print: kind === 'print' });
+  }
+
+  window.SrrExport = { excel, pdf, print: (r) => pdf(r, { print: true }), run: runKind, buttonsHtml, letterhead, isoToDmy };
 
   // ---------- the portal's list sections ----------
   const SECTIONS = {
@@ -408,21 +446,21 @@
     const report = buildReport();
     if (!report) { alert('Open the list first, then download.'); return; }
     if (!report.sheets[0].rows.length && !confirm('No records for these filters. Download an empty report?')) return;
-    const label = btn.textContent;
+    const labelEl = btn.querySelector('.srr-xbtn__label') || btn;
+    const label = labelEl.textContent;
     btn.disabled = true;
-    btn.textContent = 'Preparing…';
+    labelEl.textContent = 'Preparing…';
     try {
-      await (kind === 'pdf' ? pdf(report) : excel(report));
+      await runKind(kind, report);
     } catch (err) {
       console.error(err);
-      alert(`Could not make the ${kind === 'pdf' ? 'PDF' : 'Excel file'}: ${err.message}`);
+      alert(`Could not make the ${kind === 'excel' ? 'Excel file' : 'PDF'}: ${err.message}`);
     } finally {
       btn.disabled = false;
-      btn.textContent = label;
+      labelEl.textContent = label;
     }
   }
 
-  const ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 20h14"/></svg>';
 
   function addButtons() {
     if (!section()) return;
@@ -445,8 +483,7 @@
     box = document.createElement('span');
     box.className = 'srr-export';
     box.dataset.srrExport = '';
-    box.innerHTML = `<button type="button" class="btn btn--secondary btn--sm" data-kind="excel" title="Download what the filters show as an Excel file">${ICON}Excel</button>`
-      + `<button type="button" class="btn btn--secondary btn--sm" data-kind="pdf" title="Download what the filters show as an A4 PDF report with the letterhead">${ICON}PDF</button>`;
+    box.innerHTML = buttonsHtml();
     box.addEventListener('click', (e) => {
       const b = e.target.closest('[data-kind]');
       if (b && !b.disabled) run(b.dataset.kind, b);
