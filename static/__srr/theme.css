@@ -404,3 +404,11 @@
   .srr-bills__act { white-space: nowrap; }
 }
 
+/* Excel and PDF buttons on the portal sections (static/__srr/exports.js). Screen only. */
+@media screen {
+  .head__actions [hidden] { display: none !important; }
+  .srr-export { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+  .srr-export .btn, .clin-export .btn { display: inline-flex; align-items: center; gap: 6px; }
+  .head[data-srr-has-actions] { flex-wrap: wrap; }
+}
+

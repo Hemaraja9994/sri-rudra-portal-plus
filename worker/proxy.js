@@ -2,7 +2,7 @@
 
 import { patchCategories, pickerConfig } from './categories.js';
 
-const THEME_VERSION = '2026-12-03b';
+const THEME_VERSION = '2026-12-03c';
 
 // Categories and combinations for the Collections page panel, safe to place inside <script>.
 const PICKER_JSON = JSON.stringify(pickerConfig()).replace(/</g, '\\u003c');
@@ -22,6 +22,7 @@ const HEAD_TAGS = [
   `<script src="/__srr/overlay.js?v=${THEME_VERSION}" defer></script>`,
   `<script>window.__srrPicker=${PICKER_JSON};</script>`,
   `<script src="/__srr/collections.js?v=${THEME_VERSION}" defer></script>`,
+  `<script src="/__srr/exports.js?v=${THEME_VERSION}" defer></script>`,
 ].join('');
 
 export async function proxyToPortal(request, env, url) {

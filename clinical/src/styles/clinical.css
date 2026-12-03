@@ -476,3 +476,59 @@
 .clin-bill__centre { border: 1px solid var(--srr-line); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; background: #fff; }
 .clin-bill__centre summary { cursor: pointer; font-weight: 700; color: var(--srr-navy); padding: 4px 0; }
 .clin-bill__centre[open] summary { margin-bottom: 8px; }
+
+/* Excel and PDF download buttons */
+.clin-export { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+
+/* Finance insights (/clinical/finance) */
+.fin-toolbar { align-items: flex-end; }
+.fin-presets { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--srr-soft); flex-wrap: wrap; }
+.fin-presets button { border: 0; background: transparent; padding: 8px 13px; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 700; color: var(--srr-navy-2); cursor: pointer; }
+.fin-presets button.active { background: var(--srr-navy); color: #fff; }
+.fin-kpis { margin: 6px 0 18px; }
+.fin-loading { opacity: .55; transition: opacity .2s; }
+.fin-card { margin-bottom: 18px; background: #fff; }
+.fin-card__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.fin-card__head h3 { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+.fin-card__links { display: inline-flex; gap: 14px; flex-wrap: wrap; font-size: 14.5px; font-weight: 700; }
+.fin-card__links a { color: var(--srr-orange-ink); text-decoration: none; }
+.fin-card__links a:hover { text-decoration: underline; }
+.fin-grid2 { align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1250px) { .fin-grid2 { grid-template-columns: minmax(0, 1fr); } }
+.fin-grid--zero { stroke: var(--srr-muted); }
+.fin-grid2 .fin-card { margin-bottom: 0; }
+.fin-subhead { margin: 16px 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--srr-muted); }
+.fin-note { margin: 0 0 10px; font-size: 14px; color: var(--srr-muted); }
+.fin-neg { color: var(--srr-risk); }
+.fin-chg { font-size: 13px; font-weight: 700; color: var(--srr-muted); white-space: nowrap; }
+.fin-chg--good { color: var(--srr-safe); }
+.fin-chg--bad { color: var(--srr-risk); }
+.fin-chg--new { color: var(--srr-navy-2); }
+.stat--dark .fin-chg--good { color: #8fe0b9; }
+.stat--dark .fin-chg--bad { color: #ffb39a; }
+.fin-share { display: inline-flex; align-items: center; gap: 8px; min-width: 110px; }
+.fin-share i { display: inline-block; height: 8px; border-radius: 999px; background: var(--srr-orange); min-width: 2px; max-width: 70px; flex: 0 0 auto; }
+.fin-share b { font-weight: 700; font-size: 13px; color: var(--srr-ink-2); }
+.fin-chart { margin: 0; }
+.fin-chart svg { width: 100%; height: auto; display: block; }
+.fin-grid { stroke: var(--srr-line); stroke-width: 1; }
+.fin-axis { font-size: 12px; fill: var(--srr-muted); }
+.fin-bar-in { fill: var(--srr-navy); }
+.fin-bar-out { fill: var(--srr-orange); }
+.fin-net-line { fill: none; stroke: var(--srr-safe); stroke-width: 2.5; }
+.fin-net-dot { fill: #fff; stroke: var(--srr-safe); stroke-width: 2.5; }
+.fin-key { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.fin-key--in { background: var(--srr-navy); }
+.fin-key--out { background: var(--srr-orange); }
+.fin-key--net { background: #fff; border: 2.5px solid var(--srr-safe); border-radius: 50%; }
+.fin-aicard { border-color: #f9c6a6; }
+.fin-ai__headline { font-size: 18px; font-weight: 700; color: var(--srr-navy); margin: 4px 0 10px; }
+.fin-ai h4 { margin: 12px 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--srr-muted); }
+.fin-ai ul, .fin-ai ol { margin: 0; padding-left: 20px; }
+.fin-ai li { margin: 4px 0; line-height: 1.45; }
+.fin-ai__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.fin-ai__strategies li { margin: 7px 0; }
+@media (max-width: 780px) { .fin-ai__grid { grid-template-columns: 1fr; } }
+.fin-monthly { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--srr-line); }
+.fin-monthly details { padding: 8px 0; border-bottom: 1px solid var(--srr-line); }
+.fin-monthly summary { cursor: pointer; font-size: 15px; }

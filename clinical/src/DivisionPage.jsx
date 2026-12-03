@@ -7,15 +7,32 @@ import {
   ageLabel,
   groupPatients,
   labelOf,
-  patientsToCsv,
+  patientsTable,
   summarize,
 } from '../../shared/clinical.js';
 import AddFromFile from './AddFromFile.jsx';
-import { api, downloadText, linkTo, navigate } from './api.js';
+import { api, linkTo, navigate } from './api.js';
+import ExportButtons from './ExportButtons.jsx';
 import PatientForm from './PatientForm.jsx';
 import { Icon, Notice, PriorityTag, ReviewText } from './ui.jsx';
 
 const STATUSES = [['active', 'Active'], ['discharged', 'Discharged'], ['all', 'All']];
+
+// What the Excel and PDF buttons save: the patients the filters show.
+function patientReport(div, visible, divisionId, today, { status, q, clinicId, clinics }) {
+  const { header, rows } = patientsTable(visible, divisionId, today);
+  const centre = clinicId ? (clinics.find((c) => String(c.id) === String(clinicId)) || {}).name : 'All centres';
+  const lines = [`Patients: ${(STATUSES.find(([v]) => v === status) || [, status])[1]}`, `Centre: ${centre || clinicId}`];
+  if (q) lines.push(`Search: "${q}"`);
+  lines.push(`${visible.length} ${visible.length === 1 ? 'patient' : 'patients'} · as on ${today.split('-').reverse().join('-')}`);
+  return {
+    title: `${div.label} patients`,
+    filename: `${div.label} patients ${today}`,
+    clinicId: clinicId || null,
+    lines,
+    sheets: [{ name: `${div.short} patients`, columns: header.map((label) => ({ label, type: 'text' })), rows }],
+  };
+}
 
 function remembered(key, fallback) {
   try {
@@ -88,11 +105,7 @@ export default function DivisionPage({ divisionId, session }) {
           </div>
         </div>
         <div className="head__actions">
-          {visible.length > 0 && (
-            <button type="button" className="btn btn--secondary" onClick={() => downloadText(`${div.short.toLowerCase()}-patients-${today}.csv`, patientsToCsv(visible, divisionId, today))}>
-              <Icon name="download" size={16} />Export CSV
-            </button>
-          )}
+          <ExportButtons report={() => patientReport(div, visible, divisionId, today, { status, q, clinicId, clinics: session.clinics })} />
           <button type="button" className="btn btn--secondary" onClick={() => setFromFile(true)}>
             <Icon name="ai" size={16} />Add from file
           </button>

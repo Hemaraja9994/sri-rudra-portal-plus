@@ -19,6 +19,7 @@ import {
 import { BILLNO_KEY, BILL_DEFAULTS, CENTRES_KEY, PRICES_KEY, normalizeCentres, normalizePrices, normalizeServices } from '../shared/services.js';
 import { DOCTORS_KEY, addDoctor } from '../shared/doctors.js';
 import { AI_ROUTES } from './ai.js';
+import { FINANCE_ROUTES } from './finance.js';
 import { HttpError, audit as auditLog, check, clinicScope, json, loadPatient, nowSql, readJson } from './common.js';
 import { DOCUMENT_ROUTES, documentLists, removePatientDocuments } from './documents.js';
 
@@ -358,6 +359,7 @@ const ROUTES = [
   ['POST', /^\/doctors$/, postDoctor],
   ...DOCUMENT_ROUTES,
   ...AI_ROUTES,
+  ...FINANCE_ROUTES,
 ];
 
 export async function handleClinicalApi(request, env, url) {
