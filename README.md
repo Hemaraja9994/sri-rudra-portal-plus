@@ -100,6 +100,20 @@ type each amount and save. Each ticked line is saved as its own collection throu
 `POST /api/collections`, so per-test totals stay correct; the combination name goes into Notes. The
 groups and combinations are `GROUPS` and `COMBINATIONS` in `worker/categories.js`.
 
+**By bill, referring doctors, expense categories** (3 Dec 2026):
+- **Collections "By bill" view** (`static/__srr/collections.js`): the portal's one-row-per-test table is
+  read as shown (so its filters still work), hidden, and replaced by one row per bill: date, patient,
+  *Referred by*, tests, payment, bill number, total. A bill opens to its entries with the portal's own
+  Edit and Delete. "Each entry" brings back the portal's table. Older entries are read from Notes
+  ("Patient: … · Ref: Dr. … · Bill No. …"), so nothing stored was changed.
+- **Export by bill (Excel)**: CSV with Date, Bill No., Patient, Referred by, Tests, amount per item, Total,
+  Method, Reference, Clinic. The portal's own "Export CSV" (one row per entry) is unchanged.
+- **Referring doctors**: "Referred by Dr." in the panel is a drop-down of saved names (Workers KV,
+  `config/doctors`, `/clinical/api/doctors`) plus names already in the list on screen; a new name is
+  added on saving. Names are stored without "Dr." and with capitals ("dr suneel" -> "Suneel").
+- **Expenses**: the built-in category list is swapped (`EXPENSE_CATEGORIES` in `worker/categories.js`)
+  to add **Courier** and **RTC Courier**; the label helper prints "RTC" in capitals.
+
 ## Tests & services, referral slip and price list (30 Nov 2026)
 
 - **Tests & services** (patient page, `clinical/src/Services.jsx`): tick tests and items as on the paper

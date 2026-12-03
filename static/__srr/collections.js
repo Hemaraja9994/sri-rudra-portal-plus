@@ -115,7 +115,7 @@
           <section class="srr-pick__details">
             <div class="srr-pick__grid">
               <label>Patient name<input name="patient" autocomplete="off" placeholder="Client's name"></label>
-              <label>Referred by Dr.<input name="referred" autocomplete="off" placeholder="Referring doctor"></label>
+              <label>Referred by Dr.<input name="referred" list="srr-doctors" autocomplete="off" placeholder="Pick or type a new name"></label>
               <label>Date<input type="date" name="date" required></label>
               <label>Clinic<select name="clinic" required><option value="">Loading\u2026</option></select></label>
             </div>
@@ -160,6 +160,10 @@
       </form>`;
     document.body.appendChild(wrap);
     document.documentElement.classList.add('srr-pick-lock');
+    const doctorList = document.createElement('datalist');
+    doctorList.id = 'srr-doctors';
+    wrap.appendChild(doctorList);
+    loadDoctors().then((names) => { doctorList.innerHTML = names.map((n) => `<option value="${esc(n)}">`).join(''); });
 
     const form = wrap.querySelector('form');
     // The form's fields by name (form.elements works everywhere; form.<name> is not always available).
@@ -336,6 +340,9 @@
       if (!F.date.value) { msg.textContent = 'Choose the date.'; F.date.focus(); return; }
       if (!F.clinic.value) { msg.textContent = 'Choose the clinic.'; F.clinic.focus(); return; }
 
+      // The doctor's name, tidied and matched to the saved list (a new name is added to the list).
+      const doctor = await saveDoctor(F.referred.value);
+      F.referred.value = doctor;
       const slip = slipData();
       const base = {
         collection_date: F.date.value,
@@ -406,6 +413,230 @@
 
     refresh();
     F.patient.focus();
+  }
+
+  // ---------- referring doctors ----------
+  // The saved list (/clinical/api/doctors, one list for every centre) plus any name already in the
+  // Collections list on screen, so doctors from older entries are offered too.
+  function cleanDoctor(value) {
+    let name = String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+    while (/^dr\b\.?\s*/i.test(name)) name = name.replace(/^dr\b\.?\s*/i, '').trim();
+    return name.slice(0, 80).replace(/(^|[\s.'-])([a-z])/g, (_, sep, ch) => sep + ch.toUpperCase());
+  }
+  let savedDoctors = null;
+  async function loadDoctors() {
+    if (!savedDoctors) {
+      savedDoctors = await fetch('/clinical/api/doctors', { credentials: 'include', headers: { accept: 'application/json' } })
+        .then((r) => (r.ok ? r.json() : null)).then((d) => (d && Array.isArray(d.doctors) ? d.doctors : [])).catch(() => []);
+    }
+    const all = [...savedDoctors];
+    for (const e of readEntries()) {
+      const name = cleanDoctor(e.doctor);
+      if (name && !all.some((d) => d.toLowerCase() === name.toLowerCase())) all.push(name);
+    }
+    return all.sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
+  }
+  async function saveDoctor(value) {
+    const name = cleanDoctor(value);
+    if (!name) return '';
+    const known = (savedDoctors || []).find((d) => d.toLowerCase() === name.toLowerCase());
+    if (known) return known;
+    try {
+      const r = await fetch('/clinical/api/doctors', {
+        method: 'POST', credentials: 'include',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ name }),
+      });
+      const d = await r.json().catch(() => null);
+      if (r.ok && d && d.name) { savedDoctors = d.doctors || savedDoctors; return d.name; }
+    } catch {}
+    return name; // the list could not be updated; the collection is still saved with the name
+  }
+
+  // ---------- Collections list: one row per bill ----------
+  // The portal lists one row per test, with patient, doctor and bill number inside Notes. This view
+  // reads the portal's own table (so its date, clinic, category, method and search filters still work),
+  // keeps it hidden, and shows one row per bill: patient, referring doctor, tests, bill number and total.
+  // Each bill opens to show its tests with the portal's own Edit and Delete. "Each entry" shows the
+  // portal's table as it was. Nothing stored is changed: old entries are read from their Notes.
+  const VIEW_KEY = 'srr-collections-view';
+  const COMBO_NAMES = new Set(cfg.combos.map((c) => c.name));
+  const openBills = new Set();
+  let lastSig = '';
+
+  function getView() { try { return localStorage.getItem(VIEW_KEY) === 'entries' ? 'entries' : 'bills'; } catch { return 'bills'; } }
+  function setView(v) { try { localStorage.setItem(VIEW_KEY, v); } catch {} }
+
+  function parseNotes(text) {
+    const out = { patient: '', doctor: '', bill: '', combo: '', other: [] };
+    for (const part of String(text || '').split(' \u00B7 ').map((p) => p.trim()).filter(Boolean)) {
+      let m;
+      if (!out.patient && (m = part.match(/^Patient:\s*(.+)$/i))) out.patient = m[1].trim();
+      else if (!out.doctor && (m = part.match(/^Ref:\s*(.+)$/i))) out.doctor = cleanDoctor(m[1]);
+      else if (!out.bill && (m = part.match(/^Bill No\.?\s*(\S+)$/i))) out.bill = m[1];
+      else if (!out.combo && COMBO_NAMES.has(part)) out.combo = part;
+      else out.other.push(part);
+    }
+    out.other = out.other.join(' \u00B7 ');
+    return out;
+  }
+
+  function portalTable() {
+    if (!onCollections()) return null;
+    const t = [...document.querySelectorAll('table.data')].find((x) => !x.dataset.srrBills);
+    if (!t) return null;
+    const heads = [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim().toLowerCase());
+    return heads.includes('notes') && heads.includes('category') ? t : null;
+  }
+
+  // Each row of the portal's table, read as it is shown.
+  function readEntries() {
+    const t = portalTable();
+    if (!t || !t.tBodies[0]) return [];
+    const heads = [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim().toLowerCase());
+    const col = (name) => heads.indexOf(name);
+    return [...t.tBodies[0].rows].filter((tr) => tr.cells.length === heads.length).map((tr) => {
+      const cell = (name) => (col(name) >= 0 ? tr.cells[col(name)].textContent.trim() : '');
+      const notes = cell('notes');
+      const btns = [...tr.querySelectorAll('button')];
+      return {
+        row: tr,
+        date: cell('date'),
+        clinic: cell('clinic'),
+        category: cell('category'),
+        method: cell('method'),
+        reference: cell('reference').replace(/^\u2014$/, ''),
+        notes,
+        amount: Number(cell('amount').replace(/[^0-9.]/g, '')) || 0,
+        edit: btns.find((b) => b.textContent.trim() === 'Edit'),
+        del: btns.find((b) => b.textContent.trim() === 'Delete'),
+        ...parseNotes(notes),
+      };
+    });
+  }
+
+  // Entries saved together (same bill number, or same day, clinic, payment and notes) make one bill.
+  function groupBills(entries) {
+    const groups = new Map();
+    entries.forEach((e, i) => {
+      const key = e.bill ? `bill:${e.bill}` : e.notes ? `n:${e.date}|${e.clinic}|${e.method}|${e.reference}|${e.notes}` : `one:${i}`;
+      if (!groups.has(key)) groups.set(key, { key, ...e, lines: [], total: 0 });
+      const g = groups.get(key);
+      g.lines.push(e);
+      g.total += e.amount;
+    });
+    return [...groups.values()];
+  }
+
+  function renderBills() {
+    const t = portalTable();
+    const existing = document.querySelector('table[data-srr-bills]');
+    const switcher = document.querySelector('[data-srr-viewbar]');
+    if (!t) { if (existing) existing.remove(); if (switcher) switcher.remove(); return; }
+    const entries = readEntries();
+    const view = getView();
+    const sig = `${view}|${[...openBills].join(',')}|${entries.map((e) => [e.date, e.clinic, e.category, e.method, e.reference, e.notes, e.amount].join('~')).join('\n')}`;
+    if (sig === lastSig && existing && switcher) return;
+    lastSig = sig;
+
+    // The switch between the two views, and the export, above the table.
+    let bar = switcher;
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.className = 'srr-viewbar';
+      bar.dataset.srrViewbar = '';
+      bar.innerHTML = '<span class="srr-seg" role="group" aria-label="Show collections">'
+        + '<button type="button" data-view="bills">By bill</button><button type="button" data-view="entries">Each entry</button></span>'
+        + '<button type="button" class="srr-btn srr-btn--ghost" data-export>Export by bill (Excel)</button>';
+      bar.addEventListener('click', (e) => {
+        const v = e.target.closest('[data-view]');
+        if (v) { setView(v.dataset.view); lastSig = ''; renderBills(); }
+        if (e.target.closest('[data-export]')) exportBills();
+      });
+      t.closest('.tablewrap') ? t.closest('.tablewrap').before(bar) : t.before(bar);
+    }
+    bar.querySelectorAll('[data-view]').forEach((b) => {
+      const on = b.dataset.view === view;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    bar.querySelector('[data-export]').disabled = entries.length === 0;
+
+    const showBills = view === 'bills' && entries.length > 0;
+    t.classList.toggle('srr-hide', showBills);
+    if (!showBills) { if (existing) existing.remove(); return; }
+
+    const bills = groupBills(entries);
+    const total = bills.reduce((s, b) => s + b.total, 0);
+    const table = existing || document.createElement('table');
+    table.className = 'data srr-bills';
+    table.dataset.srrBills = '1';
+    const actions = (e, i, bi) => `<td class="right srr-bills__act">${e.edit ? `<button type="button" class="btn btn--ghost btn--sm" data-act="edit" data-b="${bi}" data-i="${i}">Edit</button>` : ''}${e.del ? `<button type="button" class="btn btn--ghost btn--sm" data-act="del" data-b="${bi}" data-i="${i}">Delete</button>` : ''}</td>`;
+    table.innerHTML = `<thead><tr><th>Date</th><th>Patient</th><th>Referred by</th><th>Tests &amp; items</th><th>Payment</th><th>Bill No.</th><th class="right">Amount</th><th></th></tr></thead>
+      <tbody>${bills.map((b, bi) => {
+        const many = b.lines.length > 1;
+        const open = many && openBills.has(b.key);
+        const pay = [b.method, b.reference].filter(Boolean).join(' \u00B7 ');
+        const main = `<tr class="srr-bills__row${open ? ' is-open' : ''}">
+          <td>${esc(b.date)}<div class="srr-bills__sub">${esc(b.clinic)}</div></td>
+          <td>${b.patient ? `<b>${esc(b.patient)}</b>` : '<span class="muted">\u2014</span>'}${b.other ? `<div class="srr-bills__sub">${esc(b.other)}</div>` : ''}</td>
+          <td>${b.doctor ? `Dr. ${esc(b.doctor)}` : '<span class="muted">\u2014</span>'}</td>
+          <td>${b.lines.map((l) => `<span class="tag">${esc(l.category)}</span>`).join(' ')}</td>
+          <td>${esc(pay) || '<span class="muted">\u2014</span>'}</td>
+          <td>${b.bill ? esc(b.bill) : '<span class="muted">\u2014</span>'}</td>
+          <td class="right num"><b>${rupees(b.total)}</b></td>
+          ${many ? `<td class="right"><button type="button" class="btn btn--ghost btn--sm" data-toggle="${bi}" aria-expanded="${open}">${open ? 'Hide' : `${b.lines.length} entries`} ${open ? '\u25B4' : '\u25BE'}</button></td>` : actions(b.lines[0], 0, bi)}
+        </tr>`;
+        const detail = open ? b.lines.map((l, i) => `<tr class="srr-bills__line">
+          <td></td><td colspan="2" class="srr-bills__sub">Entry ${i + 1} of ${b.lines.length}</td>
+          <td><span class="tag">${esc(l.category)}</span></td><td colspan="2"></td>
+          <td class="right num">${rupees(l.amount)}</td>${actions(l, i, bi)}</tr>`).join('') : '';
+        return main + detail;
+      }).join('')}</tbody>
+      <tfoot><tr><td colspan="6">${bills.length} ${bills.length === 1 ? 'bill' : 'bills'} \u00B7 ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}</td><td class="right num">${rupees(total)}</td><td></td></tr></tfoot>`;
+    if (!existing) {
+      table.addEventListener('click', (e) => {
+        const tog = e.target.closest('[data-toggle]');
+        if (tog) {
+          const b = table._bills[Number(tog.dataset.toggle)];
+          if (openBills.has(b.key)) openBills.delete(b.key); else openBills.add(b.key);
+          lastSig = '';
+          renderBills();
+          return;
+        }
+        const act = e.target.closest('[data-act]');
+        if (act) {
+          const line = table._bills[Number(act.dataset.b)].lines[Number(act.dataset.i)];
+          const btn = act.dataset.act === 'edit' ? line.edit : line.del;
+          if (btn && btn.isConnected) btn.click(); // the portal's own Edit / Delete for that entry
+        }
+      });
+      t.before(table);
+    }
+    table._bills = bills;
+  }
+
+  // One row per bill, with patient, doctor and bill number in their own columns (opens in Excel).
+  function exportBills() {
+    const bills = groupBills(readEntries());
+    const cell = (v) => {
+      const s = String(v == null ? '' : v);
+      return /[",\n\r]/.test(s) || /^[=+\-@]/.test(s) ? `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"` : s;
+    };
+    const rows = [['Date', 'Bill No.', 'Patient', 'Referred by', 'Tests & items', 'Amount per item', 'Total (Rs.)', 'Method', 'Reference', 'Clinic', 'Other notes']];
+    for (const b of bills) {
+      rows.push([b.date, b.bill, b.patient, b.doctor ? `Dr. ${b.doctor}` : '', b.lines.map((l) => l.category).join(', '),
+        b.lines.map((l) => `${l.category} ${l.amount}`).join('; '), b.total, b.method, b.reference, b.clinic, b.other]);
+    }
+    const dates = [...document.querySelectorAll('main .toolbar input[type=date]')].map((i) => i.value).filter(Boolean);
+    const name = `Collections by bill ${dates.length ? dates.join(' to ') : today()}.csv`;
+    const blob = new Blob(['\uFEFF', rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
   // ---------- the bill (cash bill / invoice) ----------
@@ -775,8 +1006,15 @@
   }
 
   function start() {
-    addButtons();
-    new MutationObserver(addButtons).observe(document.body, { childList: true, subtree: true });
+    let queued = false;
+    const tick = () => {
+      queued = false;
+      addButtons();
+      try { renderBills(); } catch (err) { console.error('srr bills view', err); }
+    };
+    tick();
+    new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(tick); } })
+      .observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

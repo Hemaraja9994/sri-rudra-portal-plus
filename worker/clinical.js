@@ -17,6 +17,7 @@ import {
   summarize,
 } from '../shared/clinical.js';
 import { BILLNO_KEY, BILL_DEFAULTS, CENTRES_KEY, PRICES_KEY, normalizeCentres, normalizePrices, normalizeServices } from '../shared/services.js';
+import { DOCTORS_KEY, addDoctor } from '../shared/doctors.js';
 import { AI_ROUTES } from './ai.js';
 import { HttpError, audit as auditLog, check, clinicScope, json, loadPatient, nowSql, readJson } from './common.js';
 import { DOCUMENT_ROUTES, documentLists, removePatientDocuments } from './documents.js';
@@ -312,6 +313,29 @@ async function takeBillNo(ctx) {
   return json({ no });
 }
 
+// Referring doctors: one list for every centre in Workers KV. Anyone signed in can read it and add a
+// name (from the Collections panel); a name already on the list (ignoring case and "Dr.") is not added twice.
+async function readDoctors(env) {
+  const v = env.FILES ? await env.FILES.get(DOCTORS_KEY, { type: 'json' }).catch(() => null) : null;
+  return v && Array.isArray(v.doctors) ? v.doctors : [];
+}
+
+async function getDoctors(ctx) {
+  return json({ doctors: await readDoctors(ctx.env) });
+}
+
+async function postDoctor(ctx) {
+  if (!ctx.env.FILES) throw new HttpError(503, 'Storage is not switched on yet.');
+  const body = await readJson(ctx.request);
+  const { doctors, name, added } = check(addDoctor, await readDoctors(ctx.env), body && body.name);
+  if (!name) throw new HttpError(400, 'Type the doctor\'s name.');
+  if (added) {
+    await ctx.env.FILES.put(DOCTORS_KEY, JSON.stringify({ doctors, updated_at: nowSql(), updated_by_name: ctx.user.full_name ?? null }));
+    await auditLog(ctx, 'clinical.doctors.add', 'doctors', null, { name });
+  }
+  return json({ ok: true, name, added, doctors });
+}
+
 // ---------- routing ----------
 
 const ROUTES = [
@@ -330,6 +354,8 @@ const ROUTES = [
   ['GET', /^\/centres$/, getCentres],
   ['PUT', /^\/centres$/, putCentres],
   ['POST', /^\/bills\/next$/, takeBillNo],
+  ['GET', /^\/doctors$/, getDoctors],
+  ['POST', /^\/doctors$/, postDoctor],
   ...DOCUMENT_ROUTES,
   ...AI_ROUTES,
 ];
