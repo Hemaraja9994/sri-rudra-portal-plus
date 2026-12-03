@@ -106,8 +106,10 @@ groups and combinations are `GROUPS` and `COMBINATIONS` in `worker/categories.js
   *Referred by*, tests, payment, bill number, total. A bill opens to its entries with the portal's own
   Edit and Delete. "Each entry" brings back the portal's table. Older entries are read from Notes
   ("Patient: … · Ref: Dr. … · Bill No. …"), so nothing stored was changed.
-- **Export by bill (Excel)**: CSV with Date, Bill No., Patient, Referred by, Tests, amount per item, Total,
-  Method, Reference, Clinic. The portal's own "Export CSV" (one row per entry) is unchanged.
+- **Export CSV** (the portal's own button, taken over on Collections since 3 Dec 2026): saves what the
+  filters show, arranged for Excel: Patient, Referred by and Bill No. in their own columns, dates as
+  dd-mm-yyyy, plain-number amounts and a TOTAL row. "By bill" view: one row per bill with a column per
+  test or item; "Each entry" view: one row per entry. With nothing listed, the portal's export runs.
 - **Referring doctors**: "Referred by Dr." in the panel is a drop-down of saved names (Workers KV,
   `config/doctors`, `/clinical/api/doctors`) plus names already in the list on screen; a new name is
   added on saving. Names are stored without "Dr." and with capitals ("dr suneel" -> "Suneel").

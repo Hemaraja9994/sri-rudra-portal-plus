@@ -394,6 +394,7 @@
   table.data.srr-hide { display: none; }
   .srr-viewbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; }
   .srr-viewbar .srr-seg button { padding: 6px 12px; font-size: 14.5px; }
+  .srr-viewbar__hint { font-size: 13.5px; color: var(--srr-muted); }
   .srr-viewbar .srr-seg button.is-on { background: var(--srr-navy); color: #fff; }
   table.srr-bills td { vertical-align: top; }
   table.srr-bills .tag { display: inline-block; margin: 0 4px 4px 0; }
