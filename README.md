@@ -118,7 +118,7 @@ groups and combinations are `GROUPS` and `COMBINATIONS` in `worker/categories.js
 
 ## Excel and PDF downloads, Finance insights (3 Dec 2026)
 
-- **Excel + PDF on every section** (`static/__srr/exports.js`, loaded on every portal page and the
+- **Excel + PDF + Print on every section** (raised icon buttons; Print opens the same A4 PDF in the print window) (`static/__srr/exports.js`, loaded on every portal page and the
   clinical app): Sales, HA Trials, Collections, HA Orders, Expenses, Appointments, Test Reports (Past
   reports tab), Attendance, and the Audiology / SLP patient lists. The portal's "Export CSV" is hidden.
   Both save what the filters show, read from the table on screen. Excel is a real .xlsx (small zip
